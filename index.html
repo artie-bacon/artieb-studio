@@ -681,6 +681,16 @@
         #page-casting.cs-stadium .cs-performer-multi { background:#000; border-color:#92400e; border-radius:6px; color:#fbbf24; font-family:"JetBrains Mono",monospace; font-weight:700; font-size:clamp(1.3rem,3vw,2.1rem); letter-spacing:.08em; text-transform:uppercase; text-shadow:0 0 12px rgba(251,191,36,.7); }
         #page-casting.cs-stadium #csDecisionSection { background-color:#050507; border-color:#475569; border-width:3px; border-radius:16px; }
         #page-casting.cs-stadium #csSpotlightSection.cs-spot-on #csOnAirLamp { display:inline-flex; align-items:center; gap:5px; padding:1px 8px; border-radius:4px; border:1px solid #ef4444; color:#fecaca; font:700 10px/1.6 "JetBrains Mono",monospace; letter-spacing:.12em; }
+        /* ON AIR sits dead centre of the Now Auditioning header (the pill and status text differ in width, so flex spacing alone leaves it off-centre) */
+        #csSpotlightHeaderRow { position:relative; }
+        @media (min-width:480px) {
+            #page-casting.cs-stadium #csSpotlightSection.cs-spot-on #csOnAirLamp { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); }
+        }
+        @media (max-width:479.98px) {
+            #page-casting.cs-stadium #csSpotlightSection.cs-spot-on #csSpotlightHeaderRow { flex-wrap:wrap; }
+            #page-casting.cs-stadium #csSpotlightSection.cs-spot-on #csSpotlightHeaderRow::after { content:""; order:2; flex:0 0 100%; height:0; }
+            #page-casting.cs-stadium #csSpotlightSection.cs-spot-on #csOnAirLamp { order:3; margin:0 auto; }
+        }
         #csOnAirLamp::before { content:""; width:6px; height:6px; border-radius:50%; background:#ef4444; box-shadow:0 0 8px #ef4444; animation:csOnAirBlink 1.6s ease-in-out infinite; }
         @keyframes csOnAirBlink { 50%{opacity:.35;} }
         @media (prefers-reduced-motion: reduce) { #csLightRig i, #csOnAirLamp::before { animation:none; } }
@@ -1070,7 +1080,7 @@
                                 </div>
                             </div>
                         </div>
-                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-15 name-centered</p>
+                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-15 onair-centered</p>
                     </div>
                 </div>
 
@@ -3274,7 +3284,7 @@
 
             <!-- NOW AUDITIONING SPOTLIGHT & DIRECTOR NOTES (Below Audition Side on wide xl+ viewports, left stack on smaller viewports) -->
             <section id="csSpotlightSection" class="order-2 lg:order-none lg:col-span-7 lg:col-start-6 lg:row-start-1 rounded-3xl bg-studio-900/95 border-2 border-amber-400/60 shadow-[0_0_24px_rgba(251,191,36,0.22)] p-5 lg:px-4 lg:py-2.5 space-y-3.5 lg:space-y-1.5 lg:flex lg:flex-col lg:justify-start">
-                <div class="flex items-center justify-between gap-2 shrink-0">
+                <div id="csSpotlightHeaderRow" class="flex items-center justify-between gap-2 shrink-0">
                     <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 font-mono text-[10px] font-extrabold uppercase tracking-wider">
                         <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> NOW AUDITIONING
                     </span>
