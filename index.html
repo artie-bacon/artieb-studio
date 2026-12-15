@@ -652,11 +652,11 @@
         #csSpotlightSection > * { position:relative; }
         @keyframes csSpotGlow { 0%,100%{ box-shadow:0 0 22px rgba(251,191,36,.22); } 50%{ box-shadow:0 0 38px rgba(251,191,36,.42); } }
         .cs-performer { display:inline-flex; align-items:center; gap:12px; max-width:100%; padding:4px 22px; border-radius:18px; background:rgba(245,158,11,.2); border:1.5px solid rgba(251,191,36,.7);
-            font:800 clamp(1.6rem,4.2vw,2.9rem)/1.2 "Space Grotesk",sans-serif; color:#fff; text-shadow:0 0 18px rgba(253,224,71,.6); }
+            font:800 clamp(2rem,5.4vw,3.9rem)/1.15 "Space Grotesk",sans-serif; color:#fff; text-shadow:0 0 20px rgba(253,224,71,.6); }
         .cs-performer i { font-size:.62em; }
         .cs-performer span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
         .cs-performer-multi { display:inline-flex; align-items:center; max-width:100%; padding:2px 16px; border-radius:14px; background:rgba(245,158,11,.2); border:1px solid rgba(251,191,36,.6);
-            font:800 clamp(1.2rem,2.8vw,1.9rem)/1.25 "Space Grotesk",sans-serif; color:#fff; text-shadow:0 0 14px rgba(253,224,71,.5); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+            font:800 clamp(1.5rem,3.6vw,2.5rem)/1.2 "Space Grotesk",sans-serif; color:#fff; text-shadow:0 0 14px rgba(253,224,71,.5); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
         /* Decision strip under the Audition Side: dim and lock while nobody is on stage, so the layout never jumps */
         #csSpotlightControls { transition:opacity .2s ease, filter .2s ease; }
         #csSpotlightControls.cs-ctrl-off { opacity:.4; filter:saturate(.5); }
@@ -677,8 +677,8 @@
             clip-path:polygon(0 100%,0 60%,4% 30%,8% 60%,12% 20%,16% 55%,20% 35%,24% 60%,28% 25%,32% 55%,36% 30%,40% 60%,44% 20%,48% 55%,52% 35%,56% 60%,60% 25%,64% 55%,68% 30%,72% 60%,76% 20%,80% 55%,84% 35%,88% 60%,92% 25%,96% 55%,100% 40%,100% 100%); }
         #page-casting.cs-stadium .cs-performer { background:#000; border-color:#92400e; border-radius:6px; color:#fbbf24; font-family:"JetBrains Mono",monospace; font-weight:700; letter-spacing:.12em; text-transform:uppercase; text-shadow:0 0 12px rgba(251,191,36,.7); }
         #page-casting.cs-stadium .cs-performer i { color:#fbbf24 !important; }
-        #page-casting.cs-stadium .cs-performer { font-size:clamp(1.35rem,3.3vw,2.3rem); letter-spacing:.08em; border-width:1.5px; }
-        #page-casting.cs-stadium .cs-performer-multi { background:#000; border-color:#92400e; border-radius:6px; color:#fbbf24; font-family:"JetBrains Mono",monospace; font-weight:700; font-size:clamp(1.05rem,2.4vw,1.6rem); letter-spacing:.08em; text-transform:uppercase; text-shadow:0 0 12px rgba(251,191,36,.7); }
+        #page-casting.cs-stadium .cs-performer { font-size:clamp(1.7rem,4.4vw,3.2rem); letter-spacing:.08em; border-width:1.5px; }
+        #page-casting.cs-stadium .cs-performer-multi { background:#000; border-color:#92400e; border-radius:6px; color:#fbbf24; font-family:"JetBrains Mono",monospace; font-weight:700; font-size:clamp(1.3rem,3vw,2.1rem); letter-spacing:.08em; text-transform:uppercase; text-shadow:0 0 12px rgba(251,191,36,.7); }
         #page-casting.cs-stadium #csDecisionSection { background-color:#050507; border-color:#475569; border-width:3px; border-radius:16px; }
         #page-casting.cs-stadium #csSpotlightSection.cs-spot-on #csOnAirLamp { display:inline-flex; align-items:center; gap:5px; padding:1px 8px; border-radius:4px; border:1px solid #ef4444; color:#fecaca; font:700 10px/1.6 "JetBrains Mono",monospace; letter-spacing:.12em; }
         #csOnAirLamp::before { content:""; width:6px; height:6px; border-radius:50%; background:#ef4444; box-shadow:0 0 8px #ef4444; animation:csOnAirBlink 1.6s ease-in-out infinite; }
@@ -1070,7 +1070,7 @@
                                 </div>
                             </div>
                         </div>
-                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-15 header-title</p>
+                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-15 name-centered</p>
                     </div>
                 </div>
 
@@ -3287,7 +3287,7 @@
                 </div>
 
                 <div id="csSpotlightActiveCard" class="hidden">
-                    <div id="csSpotlightActiveBadges" class="flex flex-wrap items-center gap-1.5 min-w-0"></div>
+                    <div id="csSpotlightActiveBadges" class="flex flex-wrap items-center justify-center text-center gap-2 min-w-0"></div>
                 </div>
             </section>
 
@@ -18281,6 +18281,31 @@ ${chunks[idx]}`;
             if (actor) actor.notes = val;
         }
 
+        // Shrink a long performer name just enough to show it whole (the big size stays for normal names).
+        function csFitPerformerNames() {
+            if (!window.__csFitBound) {
+                window.__csFitBound = true;
+                window.addEventListener('resize', () => csFitPerformerNames());
+                if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => csFitPerformerNames());
+            }
+            document.querySelectorAll('.cs-performer, .cs-performer-multi').forEach(el => {
+                el.style.fontSize = '';
+                const box = el.classList.contains('cs-performer') ? el.querySelector('span') : el;
+                if (!box) return;
+                box.style.whiteSpace = ''; box.style.overflow = ''; box.style.textOverflow = '';
+                if (!box.clientWidth) return;
+                let fs = parseFloat(getComputedStyle(el).fontSize);
+                for (let i = 0; i < 24 && box.scrollWidth > box.clientWidth + 1 && fs > 15; i++) {
+                    fs *= 0.94; el.style.fontSize = fs + 'px';
+                }
+                if (box.scrollWidth > box.clientWidth + 1) {
+                    // Still too wide at the smallest size: wrap onto a second line rather than cutting the name off.
+                    el.style.fontSize = '18px';
+                    box.style.whiteSpace = 'normal'; box.style.overflow = 'visible'; box.style.textOverflow = 'clip';
+                }
+            });
+        }
+
         function csAssignActiveActorToRole() {
             const sel = document.getElementById('csCastAsRoleSelect');
             if (!sel || !sel.value || !csActiveActorIds.length) {
@@ -18415,6 +18440,7 @@ ${chunks[idx]}`;
                 badgesEl.innerHTML = activeActors.length === 1
                   ? `<span class="cs-performer" title="${escapeHtml(activeActors[0].name)}"><i class="fa-solid fa-microphone text-amber-300" aria-hidden="true"></i><span>${escapeHtml(activeActors[0].name)}</span></span>`
                   : activeActors.map(a => `<span class="cs-performer-multi" title="${escapeHtml(a.name)}">${escapeHtml(a.name)}</span>`).join('');
+                csFitPerformerNames();
             }
             if (notesInp) notesInp.value = activeActors[0].notes || '';
             if (cbIcon) {
