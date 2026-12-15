@@ -1568,7 +1568,7 @@
                 <input id="srVetoSoundInput" aria-label="Upload veto sound file" type="file" accept="audio/*" onchange="srHandleVetoSoundUpload(event)" class="hidden">
                 <div class="inline-flex items-center bg-studio-950 border border-amber-400/50 rounded-xl overflow-hidden">
                     <button type="button" onclick="document.getElementById('srVetoSoundInput').click()" title="Upload Global Veto Sound" class="px-2.5 py-2 bg-amber-950/70 hover:bg-amber-900 text-amber-200 text-[11px] font-mono font-bold uppercase transition flex items-center gap-1.5 cursor-pointer">
-                        <i class="fa-solid fa-file-audio text-amber-300"></i>
+                        <svg class="vetoMegaIcon text-amber-300" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="width:1.25em;height:1.25em;flex:none"><path d="M2.5 9.5h3.5v5H2.5z" stroke-width="1.2"></path><path d="M6 9.5 15 4.5v15L6 14.5z" stroke-width="1.2"></path><path d="M7.2 14.8h3.2l.9 5.2H8.2z" stroke-width="1"></path><path d="M18 8.2 21.6 6.4M18.6 12h4M18 15.8l3.6 1.8" fill="none" stroke-width="2"></path></svg>
                         <span id="srVetoSoundNameLabel">Add Veto Sound</span>
                     </button>
                     <select id="srVetoSfxSelect" aria-label="Pick an SFX for the Veto" title="Pick an SFX for the Veto" onmousedown="sfxRenderPickerOptions('srVetoSfxSelect')" onfocus="sfxRenderPickerOptions('srVetoSfxSelect')" onchange="srPickVetoSfx(this.value)" class="bg-amber-950/50 hover:bg-amber-900 text-amber-200 border-l border-amber-400/40 text-[11px] font-mono font-bold px-1.5 py-2 cursor-pointer outline-none w-[74px]">
@@ -2670,7 +2670,7 @@
                        <input id="arVetoSoundInput" aria-label="Upload Actor Roulette veto sound" type="file" accept="audio/*" onchange="arHandleVetoUpload(event)" class="hidden">
                        <div class="inline-flex items-center bg-studio-950 border border-rose-400/50 rounded-lg overflow-hidden">
                            <button type="button" onclick="document.getElementById('arVetoSoundInput').click()" title="Upload a Veto sound" class="px-2.5 py-1.5 bg-rose-950/75 hover:bg-rose-900 text-rose-200 text-[11px] font-mono font-bold uppercase transition flex items-center gap-1.5 cursor-pointer">
-                               <i class="fa-solid fa-ban text-rose-300"></i>
+                               <svg class="vetoMegaIcon text-rose-300" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="width:1.25em;height:1.25em;flex:none"><path d="M2.5 9.5h3.5v5H2.5z" stroke-width="1.2"></path><path d="M6 9.5 15 4.5v15L6 14.5z" stroke-width="1.2"></path><path d="M7.2 14.8h3.2l.9 5.2H8.2z" stroke-width="1"></path><path d="M18 8.2 21.6 6.4M18.6 12h4M18 15.8l3.6 1.8" fill="none" stroke-width="2"></path></svg>
                                <span id="arVetoSoundName">Add Veto Sound</span>
                            </button>
                            <select id="arVetoSfxSelect" aria-label="Pick an SFX for the Veto" title="Pick an SFX for the Veto" onmousedown="arRenderVetoSfxOptions()" onfocus="arRenderVetoSfxOptions()" onchange="arPickVetoSfx(this.value)" class="bg-rose-950/50 hover:bg-rose-900 text-rose-200 border-l border-rose-400/40 text-[11px] font-mono font-bold px-1.5 py-1.5 cursor-pointer outline-none w-[74px]">
