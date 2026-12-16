@@ -1245,7 +1245,7 @@
                                 </div>
                             </div>
                         </div>
-                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-16 stage5-top</p>
+                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-16 stage5-popnames</p>
                     </div>
                 </div>
 
@@ -3183,9 +3183,9 @@
                         <button onclick="arenaAdjustFontSize(2)" class="px-2.5 sm:px-3 py-1.5 hover:bg-slate-800 text-slate-300 font-bold font-mono text-xs cursor-pointer">A+</button>
                     </div>
                     
-                    <button onclick="arenaToggleCastSize()" title="Cycle Pop-Up Size (Compact / Large / X-Large)" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-studio-800 hover:bg-slate-700 text-slate-300 border border-slate-600 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+                    <button onclick="arenaToggleCastSize()" title="Cycle Pop-Up Size (Cozy / Roomy / Spacious)" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-studio-800 hover:bg-slate-700 text-slate-300 border border-slate-600 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
                         <i id="arenaCastSizeIcon" class="fa-solid fa-maximize"></i>
-                        <span id="arenaCastSizeLabel" class="hidden sm:inline">Pop: Large</span>
+                        <span id="arenaCastSizeLabel" class="hidden sm:inline">Pop: Roomy</span>
                     </button>
 
                     <button id="arenaStickyToggleBtn" onclick="arenaToggleStickyButtons()" title="Toggle Bottom-Right Sticky Buttons On/Off" class="hidden md:flex px-3 py-1.5 rounded-xl bg-cyan-950/75 hover:bg-cyan-900 text-cyan-200 border border-cyan-400/50 text-xs font-bold transition items-center gap-1.5 cursor-pointer">
@@ -4641,9 +4641,9 @@
             <div class="bg-studio-800/95 px-6 py-4 border-b border-slate-700/80 flex justify-between items-center shrink-0">
                 <div id="arenaPopupMeta" class="flex gap-2 items-center text-xs font-mono font-bold text-slate-300"></div>
                 <div class="flex items-center gap-2">
-                    <button onclick="arenaToggleCastSize()" title="Cycle Pop-Up Size (Compact / Large / X-Large)" class="px-2.5 py-1.5 rounded-lg bg-studio-950 hover:bg-slate-800 text-slate-200 border border-slate-700 text-xs font-mono font-bold transition flex items-center gap-1.5 cursor-pointer">
+                    <button onclick="arenaToggleCastSize()" title="Cycle Pop-Up Size (Cozy / Roomy / Spacious)" class="px-2.5 py-1.5 rounded-lg bg-studio-950 hover:bg-slate-800 text-slate-200 border border-slate-700 text-xs font-mono font-bold transition flex items-center gap-1.5 cursor-pointer">
                         <i id="arenaModalCastSizeIcon" class="fa-solid fa-maximize"></i>
-                        <span id="arenaModalCastSizeLabel">Large</span>
+                        <span id="arenaModalCastSizeLabel">Roomy</span>
                     </button>
                     <button onclick="arenaClosePopup()" class="w-8 h-8 rounded-lg bg-studio-950 hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center cursor-pointer" aria-label="Close popup" title="Close popup"><i class="fa-solid fa-xmark"></i></button>
                 </div>
@@ -14449,9 +14449,9 @@ ${chunks[idx]}`;
             const lbl = document.getElementById('arenaCastSizeLabel');
             const mLbl = document.getElementById('arenaModalCastSizeLabel');
             const sizeMap = {
-                compact: { maxW: 'max-w-2xl', bodyPad: 'p-4 sm:p-6 space-y-4', label: 'Compact' },
-                large: { maxW: 'max-w-4xl', bodyPad: 'p-6 sm:p-10 space-y-5', label: 'Large' },
-                xlarge: { maxW: 'max-w-6xl', bodyPad: 'p-6 sm:p-10 space-y-6', label: 'X-Large' }
+                compact: { maxW: 'max-w-2xl', bodyPad: 'p-4 sm:p-6 space-y-4', label: 'Cozy' },
+                large: { maxW: 'max-w-4xl', bodyPad: 'p-6 sm:p-10 space-y-5', label: 'Roomy' },
+                xlarge: { maxW: 'max-w-6xl', bodyPad: 'p-6 sm:p-10 space-y-6', label: 'Spacious' }
             };
             const cfg = sizeMap[arenaPopupSize] || sizeMap.large;
             if (card) {
@@ -16012,7 +16012,9 @@ ${chunks[idx]}`;
             const sec = Math.round(px / (46 * arenaScrollSpeed));
             const txt = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')} left`;
             if (txt !== arenaPaceLeftShown) { arenaPaceLeftShown = txt; el.textContent = txt; }
+            arenaPaceUpdate(); // keeps the words-per-minute box honest if the layout settled late (fonts, resizing panels)
         }
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { try { arenaPaceSchedule(); } catch (e) { /* ignore */ } });
 
         /* ---------- Stage 5: count-in before the script scrolls ---------- */
         let arenaCountInOn = false;
