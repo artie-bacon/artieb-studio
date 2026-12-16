@@ -641,6 +641,9 @@
         @media (prefers-reduced-motion: reduce) { #arenaCountOverlay .arena-count-num { animation: none; } }
         #arenaRecordWrapper.arena-clipping { border-color: #ef4444; box-shadow: 0 0 14px rgb(239 68 68 / 0.65); }
         #arenaMicMeterFill { transition: background-color 0.12s linear; }
+        /* Reading-as menu: the group titles (Character / Actor) get a dark bar instead of the browser's white one */
+        #arenaMyRoleSelect optgroup, #arenaTbMyRoleSelect optgroup, .arena-optgroup { background-color: #080b13; color: #facc15; font-style: normal; font-weight: 800; }
+        #arenaMyRoleSelect option, .arena-optgroup option { background-color: #080b13; color: #ffffff; font-weight: 500; }
         @keyframes banner-pop {
             0% { opacity: 0; transform: scale(0.88) translateY(8px); }
             100% { opacity: 1; transform: scale(1) translateY(0); }
@@ -1245,7 +1248,7 @@
                                 </div>
                             </div>
                         </div>
-                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-16 stage5-popnames</p>
+                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-16 stage5-groups</p>
                     </div>
                 </div>
 
@@ -16372,8 +16375,8 @@ ${chunks[idx]}`;
             }
             const opt = (v, label) => `<option value="${escapeHtml(v)}"${arenaMyRole === v ? ' selected' : ''} class="bg-studio-900 text-white">${escapeHtml(label)}</option>`;
             return `<option value="" class="bg-studio-900 text-white">Nobody</option>`
-                + (roles.length ? `<optgroup label="Roles">${roles.map(r => opt('role:' + r, r)).join('')}</optgroup>` : '')
-                + (actors.length ? `<optgroup label="Actors (all their roles)">${actors.map(a => opt('actor:' + a, a)).join('')}</optgroup>` : '');
+                + (roles.length ? `<optgroup label="Character" class="arena-optgroup">${roles.map(r => opt('role:' + r, r)).join('')}</optgroup>` : '')
+                + (actors.length ? `<optgroup label="Actor" class="arena-optgroup">${actors.map(a => opt('actor:' + a, a)).join('')}</optgroup>` : '');
         }
         function arenaReaderToolsHtml() {
             const sec = 'px-3.5 py-2 rounded-xl bg-studio-800 hover:bg-slate-700 text-slate-100 border border-slate-600 text-xs sm:text-sm font-mono font-bold transition cursor-pointer inline-flex items-center gap-2';
