@@ -748,6 +748,8 @@
         .stream-mode #sgApiKeyInput { -webkit-text-security: disc; text-security: disc; }
         .stream-mode #sgApiKeyInput::placeholder { color: transparent; }
         #streamAmbientBtn { display: none; }
+        /* Stream Mode: Stage 1 shows clean wheels, without the per-wheel sound / palette / bulk-edit / editor / lock buttons */
+        .stream-mode .sr-wheel-tools { display: none !important; }
         .stream-mode #streamAmbientBtn { display: flex; }
         /* While the glow is running, the main page panels let it show through softly (inputs, pop-ups, the header and the sound decks stay solid). */
         .stream-glow .studio-page .bg-studio-900\/95 { background-color: rgb(8 11 19 / 0.6) !important; }
@@ -1248,7 +1250,7 @@
                                 </div>
                             </div>
                         </div>
-                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-16 stage5-groups</p>
+                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-16 stage1-wedges</p>
                     </div>
                 </div>
 
@@ -1834,7 +1836,7 @@
                             <input id="srWheelSubtitleInput-0" type="text" value="Vocal World & Atmosphere" oninput="srHandleWheelSubtitleChange(0, this.value)" class="text-[11px] font-mono text-cyan-300 font-semibold uppercase tracking-wider truncate bg-transparent border-none p-0 m-0 w-full focus:outline-none focus:ring-0 placeholder-cyan-700/50" placeholder="Wheel 1 Subtitle">
                         </div>
                     </div>
-                    <div class="flex items-center gap-1.5 shrink-0">
+                    <div class="sr-wheel-tools flex items-center gap-1.5 shrink-0" data-sr-wheel-tools="0">
                         <input id="srCustomSoundInput-0" aria-label="Upload custom sound for wheel 1" type="file" accept="audio/*" onchange="srHandleSoundUpload(event, 0)" class="hidden">
                         <div class="flex items-center rounded-lg bg-cyan-950/40 border border-cyan-400/30 overflow-hidden" title="Custom Win Sound">
                             <button onclick="document.getElementById('srCustomSoundInput-0').click()" class="px-2 py-1.5 hover:bg-cyan-900/60 text-cyan-200 text-xs transition cursor-pointer" aria-label="Upload custom sound for wheel 1" title="Upload custom sound for wheel 1">
@@ -1928,7 +1930,7 @@
                             <input id="srWheelSubtitleInput-1" type="text" value="Vocal World & Atmosphere" oninput="srHandleWheelSubtitleChange(1, this.value)" class="text-[11px] font-mono text-purple-300 font-semibold uppercase tracking-wider truncate bg-transparent border-none p-0 m-0 w-full focus:outline-none focus:ring-0 placeholder-purple-700/50" placeholder="Wheel 2 Subtitle">
                         </div>
                     </div>
-                    <div class="flex items-center gap-1.5 shrink-0">
+                    <div class="sr-wheel-tools flex items-center gap-1.5 shrink-0" data-sr-wheel-tools="1">
                         <input id="srCustomSoundInput-1" aria-label="Upload custom sound for wheel 2" type="file" accept="audio/*" onchange="srHandleSoundUpload(event, 1)" class="hidden">
                         <div class="flex items-center rounded-lg bg-purple-950/40 border border-purple-400/30 overflow-hidden" title="Custom Win Sound">
                             <button onclick="document.getElementById('srCustomSoundInput-1').click()" class="px-2 py-1.5 hover:bg-purple-900/60 text-purple-200 text-xs transition cursor-pointer" aria-label="Upload custom sound for wheel 2" title="Upload custom sound for wheel 2">
@@ -2022,7 +2024,7 @@
                             <input id="srWheelSubtitleInput-2" type="text" value="Delivery Style & Wildcard" oninput="srHandleWheelSubtitleChange(2, this.value)" class="text-[11px] font-mono text-rose-300 font-semibold uppercase tracking-wider truncate bg-transparent border-none p-0 m-0 w-full focus:outline-none focus:ring-0 placeholder-rose-700/50" placeholder="Wheel 3 Subtitle">
                         </div>
                     </div>
-                    <div class="flex items-center gap-1.5 shrink-0">
+                    <div class="sr-wheel-tools flex items-center gap-1.5 shrink-0" data-sr-wheel-tools="2">
                         <input id="srCustomSoundInput-2" aria-label="Upload custom sound for wheel 3" type="file" accept="audio/*" onchange="srHandleSoundUpload(event, 2)" class="hidden">
                         <div class="flex items-center rounded-lg bg-rose-950/40 border border-rose-400/30 overflow-hidden" title="Custom Win Sound">
                             <button onclick="document.getElementById('srCustomSoundInput-2').click()" class="px-2 py-1.5 hover:bg-rose-900/60 text-rose-200 text-xs transition cursor-pointer" aria-label="Upload custom sound for wheel 3" title="Upload custom sound for wheel 3">
@@ -5737,36 +5739,60 @@
          ********************************************************************/
         const DEFAULT_SR_WEDGES = [
             [
-                { id: 's1', title: 'Subterranean Bunker 404', desc: 'Sealed underground fallout shelter during an unscheduled lockdown.', active: true },
-                { id: 's2', title: 'Midnight Diner on Route 9', desc: 'Neon-lit desert highway diner trapped in a sudden electrical storm.', active: true },
-                { id: 's3', title: 'Orbital Relay Station', desc: 'Creaking deep-space communications outpost losing oxygen pressure.', active: true },
-                { id: 's4', title: 'Blackwater Lighthouse', desc: 'Victorian stone cliff lighthouse battered by freezing midnight surf.', active: true },
-                { id: 's5', title: 'Velvet Speakeasy 1928', desc: 'Secret jazz-age basement club right before a federal raid.', active: true },
-                { id: 's6', title: 'Haunted Wax Museum', desc: 'After-hours Victorian exhibition hall where the figures seem to breathe.', active: true },
-                { id: 's7', title: 'Luxury Arctic Express', desc: 'Snowbound sleeper train stalled on a narrow mountain trestle bridge.', active: true },
-                { id: 's8', title: 'Abandoned Radio Tower', desc: 'Storm-lashed mountain broadcast booth receiving a signal from 1954.', active: true }
+                { id: 'g1', title: 'Sci-Fi Adventure', desc: 'Explore futuristic worlds, advanced technology, and epic journeys across the stars.', active: true },
+                { id: 'g2', title: 'Romantic Comedy', desc: 'Lighthearted mishaps, witty banter, and a central love story that overcomes comedic obstacles.', active: true },
+                { id: 'g3', title: 'Murder Mystery', desc: 'A classic whodunit where characters must piece together clues to uncover the killer among them.', active: true },
+                { id: 'g4', title: 'Psychological Thriller', desc: 'Mind games, unreliable narrators, and tension built heavily on paranoia and mental suspense.', active: true },
+                { id: 'g5', title: 'High Fantasy Epic', desc: 'Grand quests, magical systems, mythical creatures, and the ultimate battle between good and evil.', active: true },
+                { id: 'g6', title: 'Supernatural Horror', desc: 'Ghosts, demons, or curses terrorize the protagonists, relying on dread and paranormal scares.', active: true },
+                { id: 'g7', title: 'Slapstick Comedy', desc: 'Physical humor, exaggerated situations, and absurd escalating chaos.', active: true },
+                { id: 'g8', title: 'Gritty Noir Detective', desc: 'Cynical investigators, fatalistic undertones, morally ambiguous characters, and shadowy aesthetics.', active: true },
+                { id: 'g9', title: 'Coming-of-Age Drama', desc: 'Protagonists navigate the emotional complexities of growing up and finding their place in the world.', active: true },
+                { id: 'g10', title: 'Action & Espionage', desc: 'High-speed chases, gadgets, and secret agents racing to stop a global threat.', active: true },
+                { id: 'g11', title: 'Satire / Parody', desc: 'A sharp, humorous critique mocking a specific genre, societal norm, or trope.', active: true },
+                { id: 'g12', title: 'Historical Fiction', desc: 'A narrative anchored in a specific past era, blending real historical context with fictional drama.', active: true },
+                { id: 'g13', title: 'Post-Apocalyptic Survival', desc: 'Characters scavenge, fight, and endure in the harsh ruins of a collapsed civilization.', active: true },
+                { id: 'g14', title: 'Space Opera', desc: 'Melodramatic, large-scale interstellar conflicts focusing on romance, chivalry, and grand galactic politics.', active: true },
+                { id: 'g15', title: 'Cyberpunk', desc: 'High-tech meets low-life in a dystopian, neon-lit society dominated by mega-corporations and hackers.', active: true }
             ],
             [
-                { id: 'e1', title: 'One Sealed Briefcase', desc: 'Everyone in the room claims the locked metal briefcase belongs to them.', active: true },
-                { id: 'e2', title: 'Missing Keycard', desc: 'The only exit keycard vanished from the table five minutes ago.', active: true },
-                { id: 'e3', title: 'Fake Identity Exposed', desc: 'One person in the room is using a stolen name and everyone knows it.', active: true },
-                { id: 'e4', title: 'Ticking Safe Countdown', desc: 'A vault timer hits zero in ten minutes unless two rivals cooperate.', active: true },
-                { id: 'e5', title: 'The Uninvited Heir', desc: 'A stranger arrives claiming half the inheritance moments before the reading.', active: true },
-                { id: 'e6', title: 'Sabotaged Radio', desc: 'Someone smashed the transmitter wires from the inside.', active: true },
-                { id: 'e7', title: 'Sealed Envelope Confession', desc: 'A handwritten confession sits on the table, unsigned.', active: true },
-                { id: 'e8', title: 'Alibi Contradiction', desc: 'Two witnesses describe the exact same midnight alibi—with opposite details.', active: true }
+                { id: 'l1', title: 'A Space Station in Deep Orbit', desc: 'An isolated, claustrophobic research or military facility surrounded by the void of space.', active: true },
+                { id: 'l2', title: 'A Haunted Victorian Mansion', desc: 'Creaking floorboards, secret passages, and a dark, lingering history.', active: true },
+                { id: 'l3', title: 'A Bustling Cyberpunk Metropolis', desc: 'Neon signs, endless rain, crowded flying traffic, and stark wealth inequality.', active: true },
+                { id: 'l4', title: 'An Isolated Cabin in the Woods', desc: 'Far from civilization and cell service, offering peace—or extreme vulnerability.', active: true },
+                { id: 'l5', title: 'A High-Stakes Underground Casino', desc: 'Glitz, glamour, dangerous criminals, and fortunes won or lost on a single hand.', active: true },
+                { id: 'l6', title: 'A Small Town with a Dark Secret', desc: 'Idyllic on the surface, but the quirky, tight-knit locals are hiding something sinister.', active: true },
+                { id: 'l7', title: 'A Submarine at the Bottom of the Ocean', desc: 'Extreme pressure, tight quarters, and no easy way to escape if things go wrong.', active: true },
+                { id: 'l8', title: 'A Hidden Magical Academy', desc: 'A secret institution where students learn spellcraft while dealing with typical school drama.', active: true },
+                { id: 'l9', title: 'A Dusty Wild West Saloon', desc: 'Swinging doors, tense poker games, piano music, and outlaws looking for trouble.', active: true },
+                { id: 'l10', title: 'A Dystopian Underground Bunker', desc: 'The last remnants of humanity living under strict rules to survive the ruined surface.', active: true },
+                { id: 'l11', title: 'A Luxury Cruise Ship', desc: 'A floating, self-contained paradise with no immediate escape route once the plot kicks into gear.', active: true },
+                { id: 'l12', title: 'An Ancient Ruin in the Jungle', desc: 'Crumbling stone temples packed with deadly traps, forgotten artifacts, and overgrown flora.', active: true },
+                { id: 'l13', title: 'A Corporate Office After Hours', desc: 'Fluorescent lights, empty cubicles, and an eerie silence that makes the mundane feel threatening.', active: true },
+                { id: 'l14', title: 'A Lonely Diner at 3:00 AM', desc: 'A quiet neon oasis on a deserted highway where insomniacs, drifters, and strangers cross paths.', active: true },
+                { id: 'l15', title: 'A Kingdom on the Brink of War', desc: 'Stone castles, rising political tension, and rival armies gathering at the borders.', active: true }
             ],
             [
-                { id: 't1', title: 'High-Stakes Noir Mystery', desc: 'Sharp, suspicious banter with dramatic pauses and sudden betrayals.', active: true },
-                { id: 't2', title: 'Chaotic Farce Comedy', desc: 'Fast-paced misunderstandings, escalating panic, and absurd excuses.', active: true },
-                { id: 't3', title: 'Slow-Burn Gothic Horror', desc: 'Creeping dread, whispered warnings, and eerie sensory details.', active: true },
-                { id: 't4', title: 'Heist Gone Sideways', desc: 'Slick criminals improvising wildly after the plan falls apart.', active: true },
-                { id: 't5', title: 'Soap Opera Melodrama', desc: 'Gasps, dramatic accusations, secret twins, and theatrical monologues.', active: true },
-                { id: 't6', title: 'Sci-Fi Paranoia Thriller', desc: 'Nobody trusts that the person next to them is still human.', active: true },
-                { id: 't7', title: 'Deadpan British Whodunit', desc: 'Polite tea-time manners masking ruthless murder motives.', active: true },
-                { id: 't8', title: 'Wild West Showdown', desc: 'Dusty frontier tension where every line sounds like a duel.', active: true }
+                { id: 'p1', title: 'Two Bitter Enemies Forced to Work Together', desc: 'Rivals must set aside their deep hatred to survive or achieve a mutual goal.', active: true },
+                { id: 'p2', title: 'A Dangerous Case of Mistaken Identity', desc: 'An ordinary person is dragged into a deadly situation when they are mistaken for a spy, criminal, or VIP.', active: true },
+                { id: 'p3', title: 'Stuck in a Time Loop', desc: 'The protagonist must live the same day over and over until they solve a central problem.', active: true },
+                { id: 'p4', title: 'An Unexpected Inheritance with a Catch', desc: 'A character receives a fortune or property, but it comes with a dangerous or bizarre stipulation.', active: true },
+                { id: 'p5', title: 'A Perfect Heist that Goes Horribly Wrong', desc: 'An elaborate robbery hits a massive snag, forcing the crew to rapidly improvise.', active: true },
+                { id: 'p6', title: 'Fending off a Sudden Monster Attack', desc: 'Characters must barricade themselves and survive a localized, overwhelming creature assault.', active: true },
+                { id: 'p7', title: 'A Chosen One Who Wants to Quit', desc: 'The prophesied hero decides the pressure is too much and tries to run from their destiny.', active: true },
+                { id: 'p8', title: 'Covering Up an Accidental Crime', desc: 'A mistake leads to a death or disaster, and the characters spiral while trying to hide it.', active: true },
+                { id: 'p9', title: 'An Artificial Intelligence Goes Rogue', desc: 'A helpful computer system decides humans are the real problem and locks the doors.', active: true },
+                { id: 'p10', title: 'The Discovery of a Long-Lost Family Member', desc: 'A surprise relative arrives out of nowhere, bringing new relationships and heavy baggage.', active: true },
+                { id: 'p11', title: 'A Deal Made with a Demonic Entity', desc: 'A character gets exactly what they wanted, but the price is their soul or something equally dire.', active: true },
+                { id: 'p12', title: 'A Betrayal by a Trusted Mentor', desc: 'The wise, beloved guide reveals they have been manipulating the protagonist the entire time.', active: true },
+                { id: 'p13', title: 'Racing Against a Ticking Clock to Stop a Disaster', desc: 'A bomb, a launch sequence, or a ritual requires the heroes to act with extreme urgency.', active: true },
+                { id: 'p14', title: 'Uncovering a Massive Secret Conspiracy', desc: 'The protagonist pulls on a seemingly small narrative thread that unravels a lie controlling their whole world.', active: true },
+                { id: 'p15', title: 'Navigating First Contact with Aliens', desc: 'Humanity meets extraterrestrials for the first time, and basic communication is just as hard as survival.', active: true }
             ]
         ];
+        // The original default Stage 1 wheels. A visitor whose saved Script wedges are still exactly these (never edited) is moved to the new defaults;
+        // anyone who changed their wheels keeps them.
+        const SR_LEGACY_DEFAULTS = { sig: [[["s1","Subterranean Bunker 404","Sealed underground fallout shelter during an unscheduled lockdown."],["s2","Midnight Diner on Route 9","Neon-lit desert highway diner trapped in a sudden electrical storm."],["s3","Orbital Relay Station","Creaking deep-space communications outpost losing oxygen pressure."],["s4","Blackwater Lighthouse","Victorian stone cliff lighthouse battered by freezing midnight surf."],["s5","Velvet Speakeasy 1928","Secret jazz-age basement club right before a federal raid."],["s6","Haunted Wax Museum","After-hours Victorian exhibition hall where the figures seem to breathe."],["s7","Luxury Arctic Express","Snowbound sleeper train stalled on a narrow mountain trestle bridge."],["s8","Abandoned Radio Tower","Storm-lashed mountain broadcast booth receiving a signal from 1954."]],[["e1","One Sealed Briefcase","Everyone in the room claims the locked metal briefcase belongs to them."],["e2","Missing Keycard","The only exit keycard vanished from the table five minutes ago."],["e3","Fake Identity Exposed","One person in the room is using a stolen name and everyone knows it."],["e4","Ticking Safe Countdown","A vault timer hits zero in ten minutes unless two rivals cooperate."],["e5","The Uninvited Heir","A stranger arrives claiming half the inheritance moments before the reading."],["e6","Sabotaged Radio","Someone smashed the transmitter wires from the inside."],["e7","Sealed Envelope Confession","A handwritten confession sits on the table, unsigned."],["e8","Alibi Contradiction","Two witnesses describe the exact same midnight alibi—with opposite details."]],[["t1","High-Stakes Noir Mystery","Sharp, suspicious banter with dramatic pauses and sudden betrayals."],["t2","Chaotic Farce Comedy","Fast-paced misunderstandings, escalating panic, and absurd excuses."],["t3","Slow-Burn Gothic Horror","Creeping dread, whispered warnings, and eerie sensory details."],["t4","Heist Gone Sideways","Slick criminals improvising wildly after the plan falls apart."],["t5","Soap Opera Melodrama","Gasps, dramatic accusations, secret twins, and theatrical monologues."],["t6","Sci-Fi Paranoia Thriller","Nobody trusts that the person next to them is still human."],["t7","Deadpan British Whodunit","Polite tea-time manners masking ruthless murder motives."],["t8","Wild West Showdown","Dusty frontier tension where every line sounds like a duel."]]] };
 
 
         // Book mode: its own three wheels (genre & world, narrator voice, chapter hook). The Script wheels are kept separately and untouched.
@@ -34245,7 +34271,11 @@ ${shape}`;
                 const savedSubtitles = JSON.parse(localStorage.getItem(SUITE_KEYS.srWheelSubtitles) || 'null');
                 if (Array.isArray(savedSubtitles) && savedSubtitles.length === 3) srWheelSubtitles = savedSubtitles;
                 const savedWedges = JSON.parse(localStorage.getItem(SUITE_KEYS.srWedges) || 'null');
-                if (Array.isArray(savedWedges) && savedWedges.length === 3) srWedges = savedWedges;
+                if (Array.isArray(savedWedges) && savedWedges.length === 3) {
+                    // Wedges that are still the untouched original defaults move to the new defaults; edited wheels are kept as they are.
+                    const sigOfSaved = JSON.stringify(savedWedges.map(w => (Array.isArray(w) ? w : []).map(x => [x && x.id, x && x.title, x && x.desc])));
+                    if (sigOfSaved !== JSON.stringify(SR_LEGACY_DEFAULTS.sig)) srWedges = savedWedges;
+                }
 
                 // Book mode: restore the Book wheels and settings before anything can save over them.
                 {
@@ -34280,6 +34310,9 @@ ${shape}`;
                     const sInp = document.getElementById(`srWheelSubtitleInput-${idx}`);
                     if (tInp) tInp.value = srWheelTitles[idx];
                     if (sInp) sInp.value = srWheelSubtitles[idx];
+                    // the Wedge Editor heading must follow the wheels that are actually showing (Book mode wheels after a reload)
+                    const mTitle = document.getElementById(`srMgrTitle-${idx}`);
+                    if (mTitle) mTitle.textContent = `Wheel ${idx + 1}: ${(srWheelTitles[idx] || '').trim() || 'Custom'}`;
                 });
 
                 const savedPrefs = {
