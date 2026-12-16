@@ -1088,7 +1088,7 @@
                                 </div>
                             </div>
                         </div>
-                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-15 fit-pin</p>
+                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-15 oai-search</p>
                     </div>
                 </div>
 
@@ -3899,7 +3899,7 @@
 
                     <!-- AI Job Scout Output -->
                     <div id="boothJobScoutResults" class="rounded-2xl bg-studio-950 border border-slate-800 p-4 max-h-[340px] overflow-y-auto space-y-3 text-xs text-slate-200 leading-relaxed">
-                        <p class="font-mono text-slate-400">Connect your API key in <strong class="text-amber-300">Stage 02: Script Generator</strong> (or BYOK Vault), enter your vocal profile above, and click <strong class="text-emerald-300">Scout Casting Calls &amp; Audition Sides</strong> to get casting leads, typical rates, a pitch you can adapt, and practice copy. Live web search is used when your AI provider supports it (Gemini and OpenRouter); other providers give suggestions on where to look, not current listings.</p>
+                        <p class="font-mono text-slate-400">Connect your API key in <strong class="text-amber-300">Stage 02: Script Generator</strong> (or BYOK Vault), enter your vocal profile above, and click <strong class="text-emerald-300">Scout Casting Calls &amp; Audition Sides</strong> to get casting leads, typical rates, a pitch you can adapt, and practice copy. Live web search is used when your AI provider supports it (Gemini, OpenRouter and OpenAI); other providers give suggestions on where to look, not current listings.</p>
                     </div>
                 </div>
             </section>
@@ -7782,6 +7782,55 @@ ${finalCheckRule}`;
                     }
                     return payload;
                 };
+                // Live web search (Job Scout): OpenAI searches through the Responses API's web_search tool. If the request is
+                // refused (for example a model without search), fall through to the plain call below and report that no search ran.
+                if (useWebSearch && !isVerificationPing) {
+                    let searchRes = null;
+                    try {
+                        const searchBody = {
+                            model,
+                            input: promptText,
+                            tools: [{ type: 'web_search' }],
+                            max_output_tokens: effectiveMaxTokens
+                        };
+                        if (isReasoningOrGpt6) searchBody.reasoning = { effort: 'low' };
+                        else searchBody.temperature = 0.4;
+                        searchRes = await fetch('https://api.openai.com/v1/responses', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${cred.token}` },
+                            signal,
+                            body: JSON.stringify(searchBody)
+                        });
+                    } catch (netErr) {
+                        if (netErr && netErr.name === 'AbortError') throw netErr;
+                        searchRes = null;
+                    }
+                    if (searchRes && searchRes.ok) {
+                        const sData = await searchRes.json().catch(() => ({}));
+                        let sText = '';
+                        (Array.isArray(sData.output) ? sData.output : []).forEach(item => {
+                            if (!item || item.type !== 'message' || !Array.isArray(item.content)) return;
+                            item.content.forEach(part => {
+                                if (!part || part.type !== 'output_text' || typeof part.text !== 'string') return;
+                                let t = part.text;
+                                // Remove inline citation markers such as "([site](https://...))" so they cannot break the JSON answer.
+                                const spans = (Array.isArray(part.annotations) ? part.annotations : [])
+                                    .filter(a => a && a.type === 'url_citation' && Number.isInteger(a.start_index) && Number.isInteger(a.end_index) && a.end_index > a.start_index)
+                                    .filter(a => /https?:\/\//.test(t.slice(a.start_index, a.end_index)))
+                                    .sort((x, y) => y.start_index - x.start_index);
+                                spans.forEach(a => { t = t.slice(0, a.start_index) + t.slice(a.end_index); });
+                                sText += t;
+                            });
+                        });
+                        if (sText.trim()) {
+                            const incomplete = sData.status === 'incomplete';
+                            if (typeof onFinishMeta === 'function') {
+                                onFinishMeta({ truncated: incomplete, finishReason: incomplete ? (sData.incomplete_details && sData.incomplete_details.reason) || 'incomplete' : 'stop', searched: true });
+                            }
+                            return sText.trim();
+                        }
+                    }
+                }
                 let res;
                 try {
                     res = await fetch('https://api.openai.com/v1/chat/completions', {
@@ -7823,7 +7872,7 @@ ${finalCheckRule}`;
                     throw new Error(finishReason ? `OpenAI returned an empty response (${finishReason}).` : 'OpenAI returned an empty response.');
                 }
                 if (typeof onFinishMeta === 'function') {
-                    onFinishMeta({ truncated: finishReason === 'length', finishReason });
+                    onFinishMeta({ truncated: finishReason === 'length', finishReason, searched: false });
                 }
                 return text.trim();
             }
@@ -24155,14 +24204,14 @@ ${chunks[idx]}`;
         }
 
         /* ---------- STAGE 07: AI VOICEOVER JOB SCOUT ---------- */
-        // Uses the AI key connected in Stage 02. Gemini and OpenRouter can search the web; other providers cannot, so for them
+        // Uses the AI key connected in Stage 02. Gemini, OpenRouter and OpenAI can search the web; other providers cannot, so for them
         // the Scout asks for kinds of opportunities and where to look instead of specific listings (which it would have to invent).
         let boothScoutBusy = false;
         let boothScoutAbort = null;
         let boothScoutState = null;   // { leads, rates, pitch, practice, grounded, providerLabel, model }
 
         function boothScoutProviderSearches(provider) {
-            return provider === 'gemini' || provider === 'openrouter';
+            return provider === 'gemini' || provider === 'openrouter' || provider === 'openai';
         }
 
         function boothBuildScoutPrompt({ profile, category, work, grounded }) {
@@ -24240,7 +24289,7 @@ ${shape}`;
             const e = escapeHtml;
             const banner = st.grounded
                 ? `<p class="font-mono text-[11px] text-emerald-300"><i class="fa-solid fa-globe mr-1"></i>Live web search was requested from ${e(st.providerLabel)}. AI can still get things wrong or list posts that have closed: open each link and check it before you apply. Never pay to apply.</p>`
-                : `<p class="font-mono text-[11px] text-amber-300"><i class="fa-solid fa-circle-info mr-1"></i>${e(st.providerLabel)} cannot search the web here, so these are kinds of opportunity and where to look, not current listings. For live listings use Gemini or OpenRouter in Stage 02, or the casting boards above.</p>`;
+                : `<p class="font-mono text-[11px] text-amber-300"><i class="fa-solid fa-circle-info mr-1"></i>${e(st.providerLabel)} did not search the web for this scout, so these are kinds of opportunity and where to look, not current listings. For live listings use Gemini, OpenRouter or an OpenAI model with web search in Stage 02, or the casting boards above.</p>`;
             const leads = st.leads.map((l, i) => {
                 const meta = [l.platform, l.rate].filter(Boolean).map(e).join(' • ');
                 return `<div class="rounded-xl bg-studio-900 border border-slate-700 p-3 space-y-1.5">
@@ -24294,18 +24343,29 @@ ${shape}`;
             boothSetScoutBusy(true);
             boothShowScoutMessage(`<p class="font-mono text-slate-400"><i class="fa-solid fa-circle-notch fa-spin mr-1.5 text-emerald-400"></i>Scouting with ${escapeHtml(model)}${grounded ? ' and live web search' : ''}...</p>`);
             try {
-                const reply = await sgCallProviderAPI({
+                let searched = grounded;
+                let reply = await sgCallProviderAPI({
                     provider, apiKey: sgApiKey, model,
                     promptText: boothBuildScoutPrompt({ profile, category, work, grounded }),
-                    maxTokens: 8192, signal: boothScoutAbort.signal, useWebSearch: grounded
+                    maxTokens: 8192, signal: boothScoutAbort.signal, useWebSearch: grounded,
+                    onFinishMeta: (meta) => { if (meta && typeof meta.searched === 'boolean') searched = meta.searched; }
                 });
+                if (grounded && !searched) {
+                    // The provider answered without searching (for example, a model that has no search tool). The first prompt asked for
+                    // real page addresses, which it would have had to invent, so ask again for kinds of opportunity instead.
+                    reply = await sgCallProviderAPI({
+                        provider, apiKey: sgApiKey, model,
+                        promptText: boothBuildScoutPrompt({ profile, category, work, grounded: false }),
+                        maxTokens: 8192, signal: boothScoutAbort.signal, useWebSearch: false
+                    });
+                }
                 const parsed = boothParseScoutReply(reply);
                 if (!parsed) {
                     boothScoutState = null;
                     boothShowScoutMessage(`<p class="font-mono text-[11px] text-amber-300">The AI answered in a format that could not be read. Its raw answer is below; try again, or pick a different model in Stage 02.</p><pre class="whitespace-pre-wrap break-words text-[11px] text-slate-300 font-mono">${escapeHtml(String(reply).slice(0, 6000))}</pre>`);
                     showToast('The AI reply could not be read. Showing it as plain text.', 'amber');
                 } else {
-                    boothScoutState = { ...parsed, grounded, providerLabel, model };
+                    boothScoutState = { ...parsed, grounded: searched, providerLabel, model };
                     boothRenderScoutResults();
                     showToast(parsed.leads.length ? `Found ${parsed.leads.length} lead${parsed.leads.length === 1 ? '' : 's'}.` : 'Scout finished.', 'emerald');
                 }
