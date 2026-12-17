@@ -750,6 +750,13 @@
         #streamAmbientBtn { display: none; }
         /* Stream Mode: Stage 1 shows clean wheels, without the per-wheel sound / palette / bulk-edit / editor / lock buttons */
         .stream-mode .sr-wheel-tools { display: none !important; }
+        /* Stream Mode: bigger wheel titles and subtext so they read on a small stream window (they scale down a little when the three wheels sit side by side) */
+        .stream-mode #srWheelTitleInput-0, .stream-mode #srWheelTitleInput-1, .stream-mode #srWheelTitleInput-2 { font-size: 1.65rem; line-height: 1.2; }
+        .stream-mode #srWheelSubtitleInput-0, .stream-mode #srWheelSubtitleInput-1, .stream-mode #srWheelSubtitleInput-2 { font-size: 0.95rem; line-height: 1.3; letter-spacing: 0.06em; }
+        @media (min-width: 1024px) {
+            .stream-mode #srWheelTitleInput-0, .stream-mode #srWheelTitleInput-1, .stream-mode #srWheelTitleInput-2 { font-size: clamp(1.1rem, 1.7vw, 1.65rem); }
+            .stream-mode #srWheelSubtitleInput-0, .stream-mode #srWheelSubtitleInput-1, .stream-mode #srWheelSubtitleInput-2 { font-size: clamp(0.72rem, 1.1vw, 0.95rem); }
+        }
         .stream-mode #streamAmbientBtn { display: flex; }
         /* While the glow is running, the main page panels let it show through softly (inputs, pop-ups, the header and the sound decks stay solid). */
         .stream-glow .studio-page .bg-studio-900\/95 { background-color: rgb(8 11 19 / 0.6) !important; }
@@ -1250,7 +1257,7 @@
                                 </div>
                             </div>
                         </div>
-                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-16 stage1-wedges</p>
+                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-16 stage1-titles</p>
                     </div>
                 </div>
 
@@ -1829,14 +1836,14 @@
             <!-- Wheel 1: Setting & Genre -->
             <div class="rounded-2xl bg-studio-900/95 border border-cyan-400/40 wheel-glow-cyan p-4 sm:p-5 flex flex-col justify-between relative overflow-hidden">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                    <div class="flex items-center gap-2 min-w-[9rem] flex-1 pr-2">
+                    <div class="flex items-center gap-2 min-w-[14rem] flex-1 pr-2">
                         <span class="w-7 h-7 shrink-0 rounded-lg bg-cyan-500/30 border border-cyan-300/70 text-cyan-100 font-mono font-bold text-xs flex items-center justify-center">01</span>
                         <div class="min-w-0 flex-1">
-                            <input id="srWheelTitleInput-0" type="text" value="Setting & Genre" oninput="srHandleWheelTitleChange(0, this.value)" class="font-display font-bold text-base sm:text-lg text-white bg-transparent border-none p-0 m-0 focus:outline-none focus:ring-0 w-full truncate leading-tight placeholder-slate-500" placeholder="Wheel 1 Title">
+                            <input id="srWheelTitleInput-0" type="text" value="Genres &amp; Tones" oninput="srHandleWheelTitleChange(0, this.value)" class="font-display font-bold text-base sm:text-lg text-white bg-transparent border-none p-0 m-0 focus:outline-none focus:ring-0 w-full truncate leading-tight placeholder-slate-500" placeholder="Wheel 1 Title">
                             <input id="srWheelSubtitleInput-0" type="text" value="Vocal World & Atmosphere" oninput="srHandleWheelSubtitleChange(0, this.value)" class="text-[11px] font-mono text-cyan-300 font-semibold uppercase tracking-wider truncate bg-transparent border-none p-0 m-0 w-full focus:outline-none focus:ring-0 placeholder-cyan-700/50" placeholder="Wheel 1 Subtitle">
                         </div>
                     </div>
-                    <div class="sr-wheel-tools flex items-center gap-1.5 shrink-0" data-sr-wheel-tools="0">
+                    <div class="sr-wheel-tools flex items-center gap-1.5 shrink-0 ml-auto" data-sr-wheel-tools="0">
                         <input id="srCustomSoundInput-0" aria-label="Upload custom sound for wheel 1" type="file" accept="audio/*" onchange="srHandleSoundUpload(event, 0)" class="hidden">
                         <div class="flex items-center rounded-lg bg-cyan-950/40 border border-cyan-400/30 overflow-hidden" title="Custom Win Sound">
                             <button onclick="document.getElementById('srCustomSoundInput-0').click()" class="px-2 py-1.5 hover:bg-cyan-900/60 text-cyan-200 text-xs transition cursor-pointer" aria-label="Upload custom sound for wheel 1" title="Upload custom sound for wheel 1">
@@ -1885,7 +1892,7 @@
                         <canvas id="srWheelCanvas-0" class="wheel-canvas" onclick="srSpinSingleWheel(0)"></canvas>
                         <div id="srWinnerBanner-0" onclick="srDismissWinnerBanner(0)" class="hidden absolute inset-0 z-30 flex items-center justify-center p-3 rounded-full bg-studio-950/80 backdrop-blur-md cursor-pointer select-none group">
                             <div class="animate-banner-pop w-full max-w-[92%] rounded-2xl bg-studio-900/95 border-2 border-cyan-400 glow-cyan p-4 text-center shadow-2xl">
-                                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-500/30 border border-cyan-300/60 text-cyan-200 font-mono text-[10px] font-bold uppercase tracking-widest mb-2">SETTING SELECTED</div>
+                                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-500/30 border border-cyan-300/60 text-cyan-200 font-mono text-[10px] font-bold uppercase tracking-widest mb-2">SELECTED</div>
                                 <h4 id="srBannerTitle-0" class="font-display font-extrabold text-lg text-white leading-tight">--</h4>
                                 <p id="srBannerDesc-0" class="text-xs text-slate-200 mt-2 leading-relaxed line-clamp-3">--</p>
                                 <div class="mt-3 pt-2 border-t border-cyan-400/35 text-[11px] font-mono text-cyan-200">Click banner to dismiss ✕</div>
@@ -1897,7 +1904,7 @@
                 <div class="mt-3 space-y-3">
                     <div class="rounded-xl bg-cyan-950/35 border border-cyan-400/60 p-3.5 min-h-[106px] flex flex-col justify-center">
                         <div class="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-cyan-300 font-semibold mb-1">
-                            <span>Selected Setting</span>
+                            <span>Selected</span>
                             <div class="flex items-center gap-2">
                                 <span id="srStatusTag-0" class="text-slate-300">READY</span>
                                 <button type="button" id="srDeselectBtn-0" onclick="srConfirmTap(0, 'deselect')" title="Deselect this wedge from the wheel (tap twice to confirm)" class="px-1.5 py-0.5 rounded bg-rose-950/60 hover:bg-rose-900 text-rose-300 border border-rose-500/30 transition flex items-center gap-1 cursor-pointer"><i class="fa-solid fa-xmark"></i><span class="hidden sm:inline">Deselect</span></button>
@@ -1923,14 +1930,14 @@
             <!-- Wheel 2: Setting -->
             <div class="rounded-2xl bg-studio-900/95 border border-purple-400/40 wheel-glow-purple p-4 sm:p-5 flex flex-col justify-between relative overflow-hidden">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                    <div class="flex items-center gap-2 min-w-[9rem] flex-1 pr-2">
+                    <div class="flex items-center gap-2 min-w-[14rem] flex-1 pr-2">
                         <span class="w-7 h-7 shrink-0 rounded-lg bg-purple-500/30 border border-purple-300/70 text-purple-100 font-mono font-bold text-xs flex items-center justify-center">02</span>
                         <div class="min-w-0 flex-1">
-                            <input id="srWheelTitleInput-1" type="text" value="Setting" oninput="srHandleWheelTitleChange(1, this.value)" class="font-display font-bold text-base sm:text-lg text-white bg-transparent border-none p-0 m-0 focus:outline-none focus:ring-0 w-full truncate leading-tight placeholder-slate-500" placeholder="Wheel 2 Title">
+                            <input id="srWheelTitleInput-1" type="text" value="Settings &amp; Locations" oninput="srHandleWheelTitleChange(1, this.value)" class="font-display font-bold text-base sm:text-lg text-white bg-transparent border-none p-0 m-0 focus:outline-none focus:ring-0 w-full truncate leading-tight placeholder-slate-500" placeholder="Wheel 2 Title">
                             <input id="srWheelSubtitleInput-1" type="text" value="Vocal World & Atmosphere" oninput="srHandleWheelSubtitleChange(1, this.value)" class="text-[11px] font-mono text-purple-300 font-semibold uppercase tracking-wider truncate bg-transparent border-none p-0 m-0 w-full focus:outline-none focus:ring-0 placeholder-purple-700/50" placeholder="Wheel 2 Subtitle">
                         </div>
                     </div>
-                    <div class="sr-wheel-tools flex items-center gap-1.5 shrink-0" data-sr-wheel-tools="1">
+                    <div class="sr-wheel-tools flex items-center gap-1.5 shrink-0 ml-auto" data-sr-wheel-tools="1">
                         <input id="srCustomSoundInput-1" aria-label="Upload custom sound for wheel 2" type="file" accept="audio/*" onchange="srHandleSoundUpload(event, 1)" class="hidden">
                         <div class="flex items-center rounded-lg bg-purple-950/40 border border-purple-400/30 overflow-hidden" title="Custom Win Sound">
                             <button onclick="document.getElementById('srCustomSoundInput-1').click()" class="px-2 py-1.5 hover:bg-purple-900/60 text-purple-200 text-xs transition cursor-pointer" aria-label="Upload custom sound for wheel 2" title="Upload custom sound for wheel 2">
@@ -1979,7 +1986,7 @@
                         <canvas id="srWheelCanvas-1" class="wheel-canvas" onclick="srSpinSingleWheel(1)"></canvas>
                         <div id="srWinnerBanner-1" onclick="srDismissWinnerBanner(1)" class="hidden absolute inset-0 z-30 flex items-center justify-center p-3 rounded-full bg-studio-950/80 backdrop-blur-md cursor-pointer select-none group">
                             <div class="animate-banner-pop w-full max-w-[92%] rounded-2xl bg-studio-900/95 border-2 border-purple-400 glow-purple p-4 text-center shadow-2xl">
-                                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-purple-500/30 border border-purple-300/60 text-purple-200 font-mono text-[10px] font-bold uppercase tracking-widest mb-2">SETTING SELECTED</div>
+                                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-purple-500/30 border border-purple-300/60 text-purple-200 font-mono text-[10px] font-bold uppercase tracking-widest mb-2">SELECTED</div>
                                 <h4 id="srBannerTitle-1" class="font-display font-extrabold text-lg text-white leading-tight">--</h4>
                                 <p id="srBannerDesc-1" class="text-xs text-slate-200 mt-2 leading-relaxed line-clamp-3">--</p>
                                 <div class="mt-3 pt-2 border-t border-purple-400/35 text-[11px] font-mono text-purple-200">Click banner to dismiss ✕</div>
@@ -1991,7 +1998,7 @@
                 <div class="mt-3 space-y-3">
                     <div class="rounded-xl bg-purple-950/35 border border-purple-400/60 p-3.5 min-h-[106px] flex flex-col justify-center">
                         <div class="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-purple-300 font-semibold mb-1">
-                            <span>Selected Setting</span>
+                            <span>Selected</span>
                             <div class="flex items-center gap-2">
                                 <span id="srStatusTag-1" class="text-slate-300">READY</span>
                                 <button type="button" id="srDeselectBtn-1" onclick="srConfirmTap(1, 'deselect')" title="Deselect this wedge from the wheel (tap twice to confirm)" class="px-1.5 py-0.5 rounded bg-rose-950/60 hover:bg-rose-900 text-rose-300 border border-rose-500/30 transition flex items-center gap-1 cursor-pointer"><i class="fa-solid fa-xmark"></i><span class="hidden sm:inline">Deselect</span></button>
@@ -2017,14 +2024,14 @@
             <!-- Wheel 3: Tone -->
             <div class="rounded-2xl bg-studio-900/95 border border-rose-400/40 wheel-glow-rose p-4 sm:p-5 flex flex-col justify-between relative overflow-hidden">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                    <div class="flex items-center gap-2 min-w-[9rem] flex-1 pr-2">
+                    <div class="flex items-center gap-2 min-w-[14rem] flex-1 pr-2">
                         <span class="w-7 h-7 shrink-0 rounded-lg bg-rose-500/30 border border-rose-300/70 text-rose-100 font-mono font-bold text-xs flex items-center justify-center">03</span>
                         <div class="min-w-0 flex-1">
-                            <input id="srWheelTitleInput-2" type="text" value="Tone & Twist" oninput="srHandleWheelTitleChange(2, this.value)" class="font-display font-bold text-base sm:text-lg text-white bg-transparent border-none p-0 m-0 focus:outline-none focus:ring-0 w-full truncate leading-tight placeholder-slate-500" placeholder="Wheel 3 Title">
+                            <input id="srWheelTitleInput-2" type="text" value="Plot Hooks &amp; Conflicts" oninput="srHandleWheelTitleChange(2, this.value)" class="font-display font-bold text-base sm:text-lg text-white bg-transparent border-none p-0 m-0 focus:outline-none focus:ring-0 w-full truncate leading-tight placeholder-slate-500" placeholder="Wheel 3 Title">
                             <input id="srWheelSubtitleInput-2" type="text" value="Delivery Style & Wildcard" oninput="srHandleWheelSubtitleChange(2, this.value)" class="text-[11px] font-mono text-rose-300 font-semibold uppercase tracking-wider truncate bg-transparent border-none p-0 m-0 w-full focus:outline-none focus:ring-0 placeholder-rose-700/50" placeholder="Wheel 3 Subtitle">
                         </div>
                     </div>
-                    <div class="sr-wheel-tools flex items-center gap-1.5 shrink-0" data-sr-wheel-tools="2">
+                    <div class="sr-wheel-tools flex items-center gap-1.5 shrink-0 ml-auto" data-sr-wheel-tools="2">
                         <input id="srCustomSoundInput-2" aria-label="Upload custom sound for wheel 3" type="file" accept="audio/*" onchange="srHandleSoundUpload(event, 2)" class="hidden">
                         <div class="flex items-center rounded-lg bg-rose-950/40 border border-rose-400/30 overflow-hidden" title="Custom Win Sound">
                             <button onclick="document.getElementById('srCustomSoundInput-2').click()" class="px-2 py-1.5 hover:bg-rose-900/60 text-rose-200 text-xs transition cursor-pointer" aria-label="Upload custom sound for wheel 3" title="Upload custom sound for wheel 3">
@@ -2073,7 +2080,7 @@
                         <canvas id="srWheelCanvas-2" class="wheel-canvas" onclick="srSpinSingleWheel(2)"></canvas>
                         <div id="srWinnerBanner-2" onclick="srDismissWinnerBanner(2)" class="hidden absolute inset-0 z-30 flex items-center justify-center p-3 rounded-full bg-studio-950/80 backdrop-blur-md cursor-pointer select-none group">
                             <div class="animate-banner-pop w-full max-w-[92%] rounded-2xl bg-studio-900/95 border-2 border-rose-400 glow-rose p-4 text-center shadow-2xl">
-                                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-500/30 border border-rose-300/60 text-rose-200 font-mono text-[10px] font-bold uppercase tracking-widest mb-2">TONE SELECTED</div>
+                                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-500/30 border border-rose-300/60 text-rose-200 font-mono text-[10px] font-bold uppercase tracking-widest mb-2">SELECTED</div>
                                 <h4 id="srBannerTitle-2" class="font-display font-extrabold text-lg text-white leading-tight">--</h4>
                                 <p id="srBannerDesc-2" class="text-xs text-slate-200 mt-2 leading-relaxed line-clamp-3">--</p>
                                 <div class="mt-3 pt-2 border-t border-rose-400/35 text-[11px] font-mono text-rose-200">Click banner to dismiss ✕</div>
@@ -2085,7 +2092,7 @@
                 <div class="mt-3 space-y-3">
                     <div class="rounded-xl bg-rose-950/35 border border-rose-400/60 p-3.5 min-h-[106px] flex flex-col justify-center">
                         <div class="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-rose-300 font-semibold mb-1">
-                            <span>Selected Tone</span>
+                            <span>Selected</span>
                             <div class="flex items-center gap-2">
                                 <span id="srStatusTag-2" class="text-slate-300">READY</span>
                                 <button type="button" id="srDeselectBtn-2" onclick="srConfirmTap(2, 'deselect')" title="Deselect this wedge from the wheel (tap twice to confirm)" class="px-1.5 py-0.5 rounded bg-rose-950/60 hover:bg-rose-900 text-rose-300 border border-rose-500/30 transition flex items-center gap-1 cursor-pointer"><i class="fa-solid fa-xmark"></i><span class="hidden sm:inline">Deselect</span></button>
@@ -2420,11 +2427,11 @@
 
             <div class="p-5 sm:p-6 space-y-6">
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-                    <!-- Column 1: Setting & Genre -->
+                    <!-- Column 1: Genres & Tones -->
                     <div class="rounded-xl bg-cyan-950/20 border border-cyan-400/50 p-4 flex flex-col">
                         <div class="flex items-center justify-between pb-3 mb-3 border-b border-cyan-500/30">
                             <div>
-                                <span id="srMgrTitle-0" class="font-display font-bold text-sm text-cyan-300 block">Wheel 1: Setting & Genre</span>
+                                <span id="srMgrTitle-0" class="font-display font-bold text-sm text-cyan-300 block">Wheel 1: Genres &amp; Tones</span>
                                 <span id="srMgrCount-0" class="text-[11px] font-mono text-cyan-200/80">Active</span>
                             </div>
                             <button onclick="srOpenBulkModal(0)" class="px-2.5 py-1 rounded-lg bg-cyan-500/25 hover:bg-cyan-500/40 text-cyan-200 border border-cyan-400/50 text-xs font-mono font-semibold transition flex items-center gap-1.5 cursor-pointer">
@@ -2442,11 +2449,11 @@
                         <div id="srWedgeList-0" class="space-y-2.5 max-h-[460px] overflow-y-auto pr-1"></div>
                     </div>
 
-                    <!-- Column 2: Ensemble Hook -->
+                    <!-- Column 2: Settings & Locations -->
                     <div class="rounded-xl bg-purple-950/20 border border-purple-400/50 p-4 flex flex-col">
                         <div class="flex items-center justify-between pb-3 mb-3 border-b border-purple-500/30">
                             <div>
-                                <span id="srMgrTitle-1" class="font-display font-bold text-sm text-purple-300 block">Wheel 2: Ensemble Hook</span>
+                                <span id="srMgrTitle-1" class="font-display font-bold text-sm text-purple-300 block">Wheel 2: Settings &amp; Locations</span>
                                 <span id="srMgrCount-1" class="text-[11px] font-mono text-purple-200/80">Active</span>
                             </div>
                             <button onclick="srOpenBulkModal(1)" class="px-2.5 py-1 rounded-lg bg-purple-500/25 hover:bg-purple-500/40 text-purple-200 border border-purple-400/50 text-xs font-mono font-semibold transition flex items-center gap-1.5 cursor-pointer">
@@ -2464,11 +2471,11 @@
                         <div id="srWedgeList-1" class="space-y-2.5 max-h-[460px] overflow-y-auto pr-1"></div>
                     </div>
 
-                    <!-- Column 3: Tone & Twist -->
+                    <!-- Column 3: Plot Hooks & Conflicts -->
                     <div class="rounded-xl bg-rose-950/20 border border-rose-400/50 p-4 flex flex-col">
                         <div class="flex items-center justify-between pb-3 mb-3 border-b border-rose-500/30">
                             <div>
-                                <span id="srMgrTitle-2" class="font-display font-bold text-sm text-rose-300 block">Wheel 3: Tone & Twist</span>
+                                <span id="srMgrTitle-2" class="font-display font-bold text-sm text-rose-300 block">Wheel 3: Plot Hooks &amp; Conflicts</span>
                                 <span id="srMgrCount-2" class="text-[11px] font-mono text-rose-200/80">Active</span>
                             </div>
                             <button onclick="srOpenBulkModal(2)" class="px-2.5 py-1 rounded-lg bg-rose-500/25 hover:bg-rose-500/40 text-rose-200 border border-rose-400/50 text-xs font-mono font-semibold transition flex items-center gap-1.5 cursor-pointer">
@@ -5792,7 +5799,7 @@
         ];
         // The original default Stage 1 wheels. A visitor whose saved Script wedges are still exactly these (never edited) is moved to the new defaults;
         // anyone who changed their wheels keeps them.
-        const SR_LEGACY_DEFAULTS = { sig: [[["s1","Subterranean Bunker 404","Sealed underground fallout shelter during an unscheduled lockdown."],["s2","Midnight Diner on Route 9","Neon-lit desert highway diner trapped in a sudden electrical storm."],["s3","Orbital Relay Station","Creaking deep-space communications outpost losing oxygen pressure."],["s4","Blackwater Lighthouse","Victorian stone cliff lighthouse battered by freezing midnight surf."],["s5","Velvet Speakeasy 1928","Secret jazz-age basement club right before a federal raid."],["s6","Haunted Wax Museum","After-hours Victorian exhibition hall where the figures seem to breathe."],["s7","Luxury Arctic Express","Snowbound sleeper train stalled on a narrow mountain trestle bridge."],["s8","Abandoned Radio Tower","Storm-lashed mountain broadcast booth receiving a signal from 1954."]],[["e1","One Sealed Briefcase","Everyone in the room claims the locked metal briefcase belongs to them."],["e2","Missing Keycard","The only exit keycard vanished from the table five minutes ago."],["e3","Fake Identity Exposed","One person in the room is using a stolen name and everyone knows it."],["e4","Ticking Safe Countdown","A vault timer hits zero in ten minutes unless two rivals cooperate."],["e5","The Uninvited Heir","A stranger arrives claiming half the inheritance moments before the reading."],["e6","Sabotaged Radio","Someone smashed the transmitter wires from the inside."],["e7","Sealed Envelope Confession","A handwritten confession sits on the table, unsigned."],["e8","Alibi Contradiction","Two witnesses describe the exact same midnight alibi—with opposite details."]],[["t1","High-Stakes Noir Mystery","Sharp, suspicious banter with dramatic pauses and sudden betrayals."],["t2","Chaotic Farce Comedy","Fast-paced misunderstandings, escalating panic, and absurd excuses."],["t3","Slow-Burn Gothic Horror","Creeping dread, whispered warnings, and eerie sensory details."],["t4","Heist Gone Sideways","Slick criminals improvising wildly after the plan falls apart."],["t5","Soap Opera Melodrama","Gasps, dramatic accusations, secret twins, and theatrical monologues."],["t6","Sci-Fi Paranoia Thriller","Nobody trusts that the person next to them is still human."],["t7","Deadpan British Whodunit","Polite tea-time manners masking ruthless murder motives."],["t8","Wild West Showdown","Dusty frontier tension where every line sounds like a duel."]]] };
+        const SR_LEGACY_DEFAULTS = { titles: ['Setting & Genre', 'Ensemble Hook', 'Tone & Twist'], sig: [[["s1","Subterranean Bunker 404","Sealed underground fallout shelter during an unscheduled lockdown."],["s2","Midnight Diner on Route 9","Neon-lit desert highway diner trapped in a sudden electrical storm."],["s3","Orbital Relay Station","Creaking deep-space communications outpost losing oxygen pressure."],["s4","Blackwater Lighthouse","Victorian stone cliff lighthouse battered by freezing midnight surf."],["s5","Velvet Speakeasy 1928","Secret jazz-age basement club right before a federal raid."],["s6","Haunted Wax Museum","After-hours Victorian exhibition hall where the figures seem to breathe."],["s7","Luxury Arctic Express","Snowbound sleeper train stalled on a narrow mountain trestle bridge."],["s8","Abandoned Radio Tower","Storm-lashed mountain broadcast booth receiving a signal from 1954."]],[["e1","One Sealed Briefcase","Everyone in the room claims the locked metal briefcase belongs to them."],["e2","Missing Keycard","The only exit keycard vanished from the table five minutes ago."],["e3","Fake Identity Exposed","One person in the room is using a stolen name and everyone knows it."],["e4","Ticking Safe Countdown","A vault timer hits zero in ten minutes unless two rivals cooperate."],["e5","The Uninvited Heir","A stranger arrives claiming half the inheritance moments before the reading."],["e6","Sabotaged Radio","Someone smashed the transmitter wires from the inside."],["e7","Sealed Envelope Confession","A handwritten confession sits on the table, unsigned."],["e8","Alibi Contradiction","Two witnesses describe the exact same midnight alibi—with opposite details."]],[["t1","High-Stakes Noir Mystery","Sharp, suspicious banter with dramatic pauses and sudden betrayals."],["t2","Chaotic Farce Comedy","Fast-paced misunderstandings, escalating panic, and absurd excuses."],["t3","Slow-Burn Gothic Horror","Creeping dread, whispered warnings, and eerie sensory details."],["t4","Heist Gone Sideways","Slick criminals improvising wildly after the plan falls apart."],["t5","Soap Opera Melodrama","Gasps, dramatic accusations, secret twins, and theatrical monologues."],["t6","Sci-Fi Paranoia Thriller","Nobody trusts that the person next to them is still human."],["t7","Deadpan British Whodunit","Polite tea-time manners masking ruthless murder motives."],["t8","Wild West Showdown","Dusty frontier tension where every line sounds like a duel."]]] };
 
 
         // Book mode: its own three wheels (genre & world, narrator voice, chapter hook). The Script wheels are kept separately and untouched.
@@ -5963,7 +5970,7 @@
             { stroke: 'rgba(251, 113, 133, 0.72)', glow: 'rgba(251, 113, 133, 0.25)' }
         ];
 
-        let srWheelTitles = ['Setting & Genre', 'Ensemble Hook', 'Tone & Twist'];
+        let srWheelTitles = ['Genres & Tones', 'Settings & Locations', 'Plot Hooks & Conflicts'];
         let srWheelSubtitles = ['Vocal World & Atmosphere', 'Room Pressure', 'Delivery Style & Wildcard'];
         let srWedges = JSON.parse(JSON.stringify(DEFAULT_SR_WEDGES));
         let srAngles = [0, 0, 0];
@@ -7472,7 +7479,7 @@
             const labelNames = ['Characters', 'Setting', 'Tone'];
             const cleanLabel = newTitle.trim() || labelNames[wheelIdx];
             const selectedLbl = document.querySelector(`#srResultTitle-${wheelIdx}`)?.closest('.rounded-xl')?.querySelector('span');
-            if (selectedLbl) selectedLbl.textContent = `Selected ${cleanLabel}`;
+            if (selectedLbl) selectedLbl.textContent = 'Selected';
             const spinSpan = document.querySelector(`#srSpinBtn-${wheelIdx} span`);
             if (spinSpan) spinSpan.textContent = 'Spin';
             srSaveState();
@@ -7763,7 +7770,7 @@
                 const labelNames = ['Characters', 'Setting', 'Tone'];
                 const cleanLabel = (srWheelTitles[idx] || '').trim() || labelNames[idx];
                 const selectedLbl = document.querySelector(`#srResultTitle-${idx}`)?.closest('.rounded-xl')?.querySelector('span');
-                if (selectedLbl) selectedLbl.textContent = `Selected ${cleanLabel}`;
+                if (selectedLbl) selectedLbl.textContent = 'Selected';
             });
         }
         function srRenderBookUI() {
@@ -8140,9 +8147,9 @@ Write a ${srEpisodeCount}-episode audio drama script (with ${srActCount} act${sr
 ${ratingTaskDirective}
 
 PREMISE
-- ${srWheelTitles[0] || 'Setting & Genre'}:${premise0 ? ` ${premise0}` : ''}
-- ${srWheelTitles[1] || 'Ensemble Hook'}:${premise1 ? ` ${premise1}` : ''}
-- ${srWheelTitles[2] || 'Tone & Twist'}:${premise2 ? ` ${premise2}` : ''}
+- ${srWheelTitles[0] || 'Genres & Tones'}:${premise0 ? ` ${premise0}` : ''}
+- ${srWheelTitles[1] || 'Settings & Locations'}:${premise1 ? ` ${premise1}` : ''}
+- ${srWheelTitles[2] || 'Plot Hooks & Conflicts'}:${premise2 ? ` ${premise2}` : ''}
 (If any field above is blank, quietly invent one that fits the others. Do not mention it.)${storyShape}
 
 CAST (${srTotalVoices} voices: ${actorsOnly} character${actorsOnly === 1 ? '' : 's'} + the Narrator as voice #${srTotalVoices})
@@ -8438,7 +8445,7 @@ ${finalCheckRule}`;
             noir     : srPaletteFromHexes('Midnight Noir', ['#243b6b', '#14605c', '#8a1c3c', '#6b7a90', '#3f3a9e', '#2f6f86', '#6d2a73', '#6b5b4f']),
             horror   : srPaletteFromHexes('Gothic Horror', ['#9b1c1c', '#3b4252', '#a14a14', '#0f5f5a', '#5b2a86', '#8a7a2a', '#86194f', '#4d6b1a']),
             cyberpunk: srPaletteFromHexes('Cyberpunk Sci-Fi', ['#0891b2', '#6d28d9', '#b98a04', '#2563eb', '#5a9a0a', '#db2777', '#0d9488', '#c026d3']),
-            sunset   : srPaletteFromHexes('Sunset Gold', ['#b8830a', '#e0484f', '#7c4dbb', '#b4530e', '#c0267e', '#8a3b2a', '#3f4fa8', '#a8223f']),
+            sunset   : srPaletteFromHexes('Sunset Gold', ['#b8830a', '#e0484f', '#7c4dbb', '#b4530e', '#c0267e', '#13808f', '#3f4fa8', '#a8223f']),
             emerald  : srPaletteFromHexes('Emerald Forest', ['#059669', '#8a5a2b', '#4d9a2a', '#0f766e', '#65801a', '#2f6f9f', '#14532d', '#b7791f']),
             royal    : srPaletteFromHexes('Royal Velvet', ['#6d28d9', '#b8860b', '#1d4ed8', '#a21caf', '#3730a3', '#9f1239', '#8b5cf6', '#047857'])
         };
@@ -34267,7 +34274,7 @@ ${shape}`;
                 }
 
                 const savedTitles = JSON.parse(localStorage.getItem(SUITE_KEYS.srWheelTitles) || 'null');
-                if (Array.isArray(savedTitles) && savedTitles.length === 3) srWheelTitles = savedTitles;
+                if (Array.isArray(savedTitles) && savedTitles.length === 3 && JSON.stringify(savedTitles) !== JSON.stringify(SR_LEGACY_DEFAULTS.titles)) srWheelTitles = savedTitles;
                 const savedSubtitles = JSON.parse(localStorage.getItem(SUITE_KEYS.srWheelSubtitles) || 'null');
                 if (Array.isArray(savedSubtitles) && savedSubtitles.length === 3) srWheelSubtitles = savedSubtitles;
                 const savedWedges = JSON.parse(localStorage.getItem(SUITE_KEYS.srWedges) || 'null');
