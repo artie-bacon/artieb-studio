@@ -1324,7 +1324,7 @@
                                 </div>
                             </div>
                         </div>
-                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-20 header-align</p>
+                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-20 trim-save</p>
                     </div>
                 </div>
 
@@ -4090,6 +4090,10 @@
                             <button id="boothPlayActiveTakeBtn" type="button" onclick="boothTogglePlayEdited(false)" disabled aria-label="Play the trimmed take" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-400 hover:from-emerald-300 hover:to-teal-300 disabled:opacity-40 disabled:saturate-50 text-slate-950 border border-emerald-200/70 font-display font-extrabold text-sm uppercase tracking-wider transition flex items-center gap-2 cursor-pointer">
                                 <i id="boothPlayRawIcon" class="fa-solid fa-play"></i>
                                 <span id="boothPlayRawLabel">Play Trim</span>
+                            </button>
+                            <button id="boothTrimSaveVaultBtn" type="button" onclick="boothSaveClipToVoiceVault()" disabled aria-label="Save the trimmed clip to the Voice Vault" title="Save the trimmed clip, with your Voice FX, to the Voice Vault" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-teal-500 to-cyan-400 hover:from-teal-400 hover:to-cyan-300 disabled:opacity-40 disabled:saturate-50 text-slate-950 font-display font-extrabold text-sm uppercase tracking-wider shadow transition flex items-center gap-2 cursor-pointer">
+                                <i class="fa-solid fa-bookmark"></i>
+                                <span>Save</span>
                             </button>
                             <span class="hidden sm:block self-stretch w-px bg-slate-700/70 mx-1" aria-hidden="true"></span>
                             <button id="boothAutoTrimBtn" type="button" onclick="boothAutoTrimSilence()" disabled class="px-3 py-1.5 rounded-xl bg-teal-500/20 hover:bg-teal-500/35 disabled:opacity-40 text-teal-200 border border-teal-400/50 font-display font-bold text-xs uppercase tracking-wider transition flex items-center gap-1.5 cursor-pointer">
@@ -24807,7 +24811,7 @@ ${chunks[idx]}`;
         function boothUpdateTrimControlsState() {
             const take = boothTakes.find(t => t.id === boothActiveTakeId);
             const hasTake = Boolean(take);
-            ['boothPlayActiveTakeBtn', 'boothAutoTrimBtn', 'boothNormalizeBtn', 'boothRumbleBtn', 'boothDenoiseBtn', 'boothCompressBtn', 'boothNoiseGateBtn', 'boothDeEssBtn', 'boothVoiceCleanupBtn', 'boothSmoothFadesBtn', 'boothReverseBtn', 'boothRevertEditsBtn', 'boothResetTrimBtn', 'boothPreviewFxBtn', 'boothSaveVaultBtn', 'boothHeroSaveVaultBtn', 'boothDownloadWavBtn'].forEach(id => {
+            ['boothPlayActiveTakeBtn', 'boothAutoTrimBtn', 'boothNormalizeBtn', 'boothRumbleBtn', 'boothDenoiseBtn', 'boothCompressBtn', 'boothNoiseGateBtn', 'boothDeEssBtn', 'boothVoiceCleanupBtn', 'boothSmoothFadesBtn', 'boothReverseBtn', 'boothRevertEditsBtn', 'boothResetTrimBtn', 'boothPreviewFxBtn', 'boothSaveVaultBtn', 'boothHeroSaveVaultBtn', 'boothTrimSaveVaultBtn', 'boothDownloadWavBtn'].forEach(id => {
                 const btn = document.getElementById(id);
                 if (btn) btn.disabled = !hasTake || boothPunch.busy || (boothDspBusy && BOOTH_DSP_BUTTON_IDS.includes(id));
             });
@@ -28679,7 +28683,7 @@ ${chunks[idx]}`;
             const samples = boothGetTrimmedSamples(true, true);
             if (!take || !samples) return;
             clubRequireAccount('save clips to your Voice Vault', async () => {
-                const saveBtns = ['boothSaveVaultBtn', 'boothHeroSaveVaultBtn'].map(id => document.getElementById(id)).filter(Boolean);
+                const saveBtns = ['boothSaveVaultBtn', 'boothHeroSaveVaultBtn', 'boothTrimSaveVaultBtn'].map(id => document.getElementById(id)).filter(Boolean);
                 saveBtns.forEach(btn => { btn.disabled = true; });
                 const clipId = `vc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
                 const owner = clubCurrentUser.username;
