@@ -961,6 +961,8 @@
             line-height: 1.25;
             padding: 0.35em 1.25em;
         }
+        /* Stages 1 and 4 start with a hidden screen-reader live region; it must not push the header card down (space-y-6 would add 24px above it). */
+        #page-prompt > .sr-only + *, #page-actor > .sr-only + * { margin-top: 0; }
         /* Reading style (Stages 5, 6, 7): one saved setting, set on <html> as data-rs-* attributes */
         html[data-rs-font="hyper"] { --rs-font: "Atkinson Hyperlegible", Verdana, Tahoma, sans-serif; }
         html[data-rs-font="verdana"] { --rs-font: Verdana, Tahoma, Arial, sans-serif; }
@@ -1322,7 +1324,7 @@
                                 </div>
                             </div>
                         </div>
-                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-20 pace-150</p>
+                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-20 header-align</p>
                     </div>
                 </div>
 
