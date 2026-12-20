@@ -1322,7 +1322,7 @@
                                 </div>
                             </div>
                         </div>
-                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-20 byok-clean</p>
+                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-20 pace-150</p>
                     </div>
                 </div>
 
@@ -5015,6 +5015,7 @@
             arVetoName: 'artieb_suite_ar_veto_name_v1',
             arVetoSfx: 'artieb_suite_ar_veto_sfx_v1',
             arenaFont: 'artieb_suite_arena_font_v1',
+            arenaSpeedChosen: 'artieb_suite_arena_speed_chosen_v1',
             readingStyle: 'artieb_suite_reading_style_v1',
             arenaCastSize: 'artieb_suite_arena_cast_size_v1',
             arenaColors: 'artieb_suite_arena_colors_v1',
@@ -15421,6 +15422,7 @@ ${chunks[idx]}`;
         let arenaPopupSourceRosterIdx = -1;
         let arenaAutoScrolling = false;
         let arenaScrollSpeed = 1.0;
+        let arenaSpeedAuto = true;   // true until the person picks a speed or types a pace: then the scroll speed keeps the WPM box at 150
         let arenaScrollRaf = null;
         let arenaLastScrollTs = 0;
         let arenaScrollAccumulator = 0;
@@ -15856,7 +15858,8 @@ ${chunks[idx]}`;
                 arenaCastRoster = [];
                 arenaBlocks = [];
                 arenaTurnIndices = [];
-                if (statsPill) statsPill.textContent = '0 ROLES • ~0 MIN';
+                arenaPill = { roles: 0, turns: 0, words: 0, modelMin: '0', modelTitle: '' };
+                if (statsPill) { statsPill.textContent = '0 ROLES • ~0 MIN'; statsPill.title = ''; }
                 headerContainer.innerHTML = '';
                 arenaResetReaderState();
                 blocksContainer.innerHTML = `
@@ -16102,12 +16105,16 @@ ${chunks[idx]}`;
             const actBlockCount = blocks.filter(b => b.type === 'act').length;
             const spokenSec = studioSpokenSeconds(spokenWordCount, spokenTurns.length, Math.max(0, actBlockCount - 1));
             const estMins = studioMinutesLabel(spokenSec);
-            if (statsPill) {
-                statsPill.textContent = `${sortedRoster.length} ROLES • ~${estMins} MIN`;
-                statsPill.title = spokenTurns.length
-                    ? `About ${estMins} min spoken: ${spokenWordCount.toLocaleString('en-US')} spoken words at ${STUDIO_SPEAK_WPM} words a minute, plus short pauses between lines. Names, headings and sound cues are not counted.`
-                    : '';
-            }
+            // The pill follows the pace in the WPM box once the script has been laid out; until then it shows the spoken-word estimate.
+            arenaPill = {
+                roles: sortedRoster.length, turns: spokenTurns.length, modelMin: estMins,
+                words: spokenTurns.reduce((n, b) => { const t = String(b.dialogue || '').trim(); return n + (t ? t.split(/\s+/).length : 0); }, 0),
+                modelTitle: spokenTurns.length
+                    ? `About ${estMins} min spoken: ${spokenWordCount.toLocaleString('en-US')} spoken words at ${STUDIO_SPEAK_WPM} words a minute, plus short pauses between lines. Names, headings and sound cues are not counted. Once the script is on screen this follows the WPM box.`
+                    : ''
+            };
+            arenaStatsPillUpdate();
+            if (typeof arenaPaceSchedule === 'function') arenaPaceSchedule();
 
             const currentScriptSig = `${scriptTitle}||${blocks.length}||${blocks.map(b => b.type === 'turn' ? `${b.charName}:${(b.dialogue || '').slice(0, 40)}` : b.label).join('|')}`;
             let shouldJumpToRosterAfterRender = false;
@@ -16961,8 +16968,9 @@ ${chunks[idx]}`;
             sel.value = String(arenaScrollSpeed);
         }
 
-        function arenaSetScrollSpeed(val) {
+        function arenaSetScrollSpeed(val, auto) {
             const parsed = parseFloat(val);
+            if (!auto) { arenaSpeedAuto = false; clubStoreSet(SUITE_KEYS.arenaSpeedChosen, '1'); }
             arenaScrollSpeed = isNaN(parsed) ? 1.0 : Math.max(0.1, Math.min(6, Math.round(parsed * 100) / 100));
             const sel = document.getElementById('arenaScrollSpeedSelect');
             if (sel) {
@@ -16986,7 +16994,7 @@ ${chunks[idx]}`;
             }
             const floatLbl = document.getElementById('arenaFloatingSpeedLabel');
             if (floatLbl) floatLbl.textContent = arenaSpeedLabel(arenaScrollSpeed);
-            clubStoreSet(SUITE_KEYS.arenaSpeed, String(arenaScrollSpeed));
+            if (!auto) clubStoreSet(SUITE_KEYS.arenaSpeed, String(arenaScrollSpeed));
             arenaPaceSchedule();
         }
 
@@ -17022,6 +17030,21 @@ ${chunks[idx]}`;
             const wpp = arenaWordsPerPx();
             return wpp ? Math.round(46 * (speed === undefined ? arenaScrollSpeed : speed) * 60 * wpp) : 0;
         }
+        let arenaPill = { roles: 0, turns: 0, words: 0, modelMin: '0', modelTitle: '' };
+        // "N ROLES • ~M MIN": minutes = words in the script / the pace in the WPM box, so it moves with the speed, the box and the text size.
+        function arenaStatsPillUpdate() {
+            const pill = document.getElementById('arenaStatsPill');
+            if (!pill) return;
+            const P = arenaPill, w = P.turns ? arenaWpm() : 0;
+            let mins = P.modelMin, title = P.modelTitle;
+            if (w > 0 && P.words > 0) {
+                mins = studioMinutesLabel((P.words / w) * 60);
+                title = `About ${mins} min to read at your current pace of ${w} words a minute (the WPM box). Change the speed or the WPM box and this updates. Pauses and headings are part of the pace.`;
+            }
+            const txt = `${P.roles} ROLES • ~${mins} MIN`;
+            if (pill.textContent !== txt) pill.textContent = txt;
+            if (pill.title !== title) pill.title = title;
+        }
         function arenaPaceSchedule() {
             if (arenaPaceRaf) return;
             arenaPaceRaf = requestAnimationFrame(() => { arenaPaceRaf = 0; arenaPaceUpdate(); });
@@ -17029,9 +17052,18 @@ ${chunks[idx]}`;
         function arenaPaceUpdate() {
             const inp = document.getElementById('arenaWpmInput');
             if (!inp || currentStudioPage !== 'arena') return;
+            if (arenaSpeedAuto) {
+                // Until a speed is chosen, set the scroll speed so the box reads 150 words a minute on this screen and text size.
+                const base = arenaWpm(1);
+                if (base) {
+                    const sp = Math.max(0.1, Math.min(6, Math.round((STUDIO_SPEAK_WPM / base) * 100) / 100));
+                    if (Math.abs(sp - arenaScrollSpeed) > 0.004) arenaSetScrollSpeed(sp, true);
+                }
+            }
             const w = arenaWpm();
             if (document.activeElement !== inp) inp.value = w ? String(w) : '';
             inp.disabled = !w;
+            arenaStatsPillUpdate();
         }
         function arenaSetPace(v) {
             const t = parseFloat(v);
@@ -17701,11 +17733,14 @@ ${chunks[idx]}`;
                 arenaReadLineOn = localStorage.getItem(SUITE_KEYS.arenaReadLine) === '1';
                 arenaCountInOn = localStorage.getItem(SUITE_KEYS.arenaCountIn) === '1';
                 arenaStickyButtonsEnabled = localStorage.getItem(SUITE_KEYS.arenaStickyButtons) !== '0';
+                // A saved speed that is not the old 1.0x default (or one the person chose) is kept. Otherwise the speed follows a 150 WPM pace.
                 const sp = parseFloat(localStorage.getItem(SUITE_KEYS.arenaSpeed) || '');
-                if (sp > 0) arenaScrollSpeed = Math.max(0.1, Math.min(6, sp));
+                const chosen = localStorage.getItem(SUITE_KEYS.arenaSpeedChosen) === '1';
+                if (sp > 0 && (chosen || Math.abs(sp - 1) > 0.001)) { arenaScrollSpeed = Math.max(0.1, Math.min(6, sp)); arenaSpeedAuto = false; }
+                else arenaSpeedAuto = true;
             } catch (e) { /* ignore */ }
             arenaBuildSpeedSelect();
-            arenaSetScrollSpeed(arenaScrollSpeed);
+            arenaSetScrollSpeed(arenaScrollSpeed, arenaSpeedAuto);
             document.querySelectorAll('#arenaTbCountBtn, .arena-countin-btn').forEach(b => b.setAttribute('aria-pressed', arenaCountInOn ? 'true' : 'false'));
             arenaUpdateReadLineButtons();
             arenaApplyStickyButtonsState();
