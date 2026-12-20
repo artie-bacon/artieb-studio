@@ -1324,7 +1324,7 @@
                                 </div>
                             </div>
                         </div>
-                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-20 reimport-friends2</p>
+                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-20 reimport-friends3</p>
                     </div>
                 </div>
 
@@ -31225,8 +31225,19 @@ ${shape}`;
                     const items = (Array.isArray(raw.items) ? raw.items : []).filter(r => r && (clubNormalizeUsername(r.from) === me || clubNormalizeUsername(r.to) === me));
                     const dels = clubCleanFriendTombstones(raw.deleted);
                     const gone = new Set(dels.map(t => t.id));
+                    // One line per old record (the other person, and why a record could not be used), for the re-import report.
+                    const records = items.slice(0, 300).map(r => {
+                        const partner = clubNormalizeUsername(r.from) === me ? r.to : r.from;
+                        const pn = clubNormalizeUsername(partner);
+                        let reason = 'ok';
+                        if (!clubIsSafeId(r.id)) reason = 'unusable record id';
+                        else if (gone.has(r.id)) reason = 'removed earlier';
+                        else if (!pn || pn.length > 40) reason = 'unusable username';
+                        return { partner: pn || String(partner || '').slice(0, 40), status: r.status === 'accepted' ? 'accepted' : 'pending', reason };
+                    });
                     return {
                         ok: true,
+                        records,
                         accepted: items.filter(r => r.status === 'accepted' && !gone.has(r.id)).length,
                         pending: items.filter(r => r.status !== 'accepted' && !gone.has(r.id)).length,
                         blockedByRemovalMark: items.filter(r => gone.has(r.id)).length,
@@ -34012,7 +34023,17 @@ ${shape}`;
                 else if (clubLastLegacyImport && !clubLastLegacyImport.read) lines.push('The old list could not be read just now. Try again in a minute.');
                 else if (clubLastLegacyImport && clubLastLegacyImport.items === 0) lines.push('The old list is empty, so there is nothing to bring over. People who were lost need to send a new request.');
                 else if (added.length) lines.push(`Brought back ${added.length}: ${added.map(p => '@' + p).join(', ')}. They show up as requests; each person confirms once to be friends again.`);
-                else lines.push('Everyone on the old list is already here (or was removed on purpose).');
+                else if (!(old && old.ok && Array.isArray(old.records))) lines.push('Everyone on the old list is already here (or was removed on purpose).');
+                // Who is on the old list, and who is still not here (with the reason).
+                if (old && old.ok && Array.isArray(old.records) && old.records.length) {
+                    const hereNow = new Set(mine.map(partnerOf));
+                    const people = new Map();
+                    old.records.forEach(r => { if (r.partner && !people.has(r.partner)) people.set(r.partner, r); else if (r.partner && people.get(r.partner).reason !== 'ok' && r.reason === 'ok') people.set(r.partner, r); });
+                    const missing = Array.from(people.values()).filter(r => !hereNow.has(r.partner));
+                    lines.push(`The old list holds ${old.records.length} records for ${people.size} different ${people.size === 1 ? 'person' : 'people'}; ${people.size - missing.length} of them are on your list now.`);
+                    if (missing.length) lines.push('Not here: ' + missing.map(r => `@${r.partner}${r.reason === 'ok' ? '' : ' (' + r.reason + ')'}`).join(', ') + '.');
+                    else if (done) lines.push('Everyone on the old list is here.');
+                }
                 show(lines.join('\n'));
                 if (done) clubRenderHubBody();
                 const outAfter = document.getElementById('clubReimportOut');
