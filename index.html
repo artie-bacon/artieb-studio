@@ -1324,7 +1324,7 @@
                                 </div>
                             </div>
                         </div>
-                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-20 reimport-friends</p>
+                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-20 reimport-friends2</p>
                     </div>
                 </div>
 
@@ -33990,16 +33990,25 @@ ${shape}`;
                 clubStoreRemove(`artieb_club_friends_legacy_import_v1:${me}`);
                 clubLastLegacyImport = null;
                 let done = false;
-                for (let i = 0; i < 6 && !done; i++) {
+                const started = Date.now();
+                // A friends sync that is already running (they can take a while with many friends) has to finish first.
+                while (!done && Date.now() - started < 120000) {
+                    const secs = Math.round((Date.now() - started) / 1000);
+                    if (clubFriendSyncBusy) {
+                        show(`Another sync is still running, waiting for it... (${secs}s)`);
+                        await new Promise(r => setTimeout(r, 1000));
+                        continue;
+                    }
+                    show(`Copying the old list into the cloud... (${secs}s)`);
                     done = await clubSyncFriendships({ quiet: false });
-                    if (!done) await new Promise(r => setTimeout(r, 800));
+                    if (!done) await new Promise(r => setTimeout(r, 1500));
                 }
                 const mine = clubGetFriendships().filter(involvesMe);
                 const added = Array.from(new Set(mine.map(partnerOf).filter(p => p && !beforeIds.has(p))));
                 const lines = [];
                 if (old && old.ok) lines.push(`Old list in the cloud: ${old.accepted} friends, ${old.pending} pending${old.blockedByRemovalMark ? `, ${old.blockedByRemovalMark} removed earlier (they stay removed)` : ''}.`);
                 else if (old) lines.push(`Old list in the cloud could not be read (${old.error || 'unknown'}).`);
-                if (!done) lines.push('The cloud could not be reached just now. Nothing was lost; try again in a minute.');
+                if (!done) lines.push('This is taking longer than expected. Nothing was lost, and the copy may still finish by itself: check the Friends tab in a minute, then press the button again if anyone is missing.');
                 else if (clubLastLegacyImport && !clubLastLegacyImport.read) lines.push('The old list could not be read just now. Try again in a minute.');
                 else if (clubLastLegacyImport && clubLastLegacyImport.items === 0) lines.push('The old list is empty, so there is nothing to bring over. People who were lost need to send a new request.');
                 else if (added.length) lines.push(`Brought back ${added.length}: ${added.map(p => '@' + p).join(', ')}. They show up as requests; each person confirms once to be friends again.`);
