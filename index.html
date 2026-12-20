@@ -1231,9 +1231,9 @@
 
                     <div id="clubRecoveryPhraseGroup" class="hidden">
                         <label for="clubRecoveryPhraseInput" class="block text-sm lg:text-[11px] font-mono uppercase tracking-wider text-slate-200 lg:text-slate-300 font-bold mb-2 lg:mb-1.5">
-                            Recovery Word / PIN <span class="text-slate-400 lg:text-slate-500 font-normal">(Used if you forget your password)</span>
+                            Recovery Word <span class="text-slate-400 lg:text-slate-500 font-normal">(Used if you forget your password)</span>
                         </label>
-                        <input id="clubRecoveryPhraseInput" type="text" maxlength="40" autocomplete="off" placeholder="e.g. favorite mic, pet name, or 4-digit PIN" class="w-full min-w-0 bg-studio-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-3.5 py-3.5 lg:py-2.5 text-base lg:text-sm font-mono text-white placeholder-slate-500 focus:outline-none">
+                        <input id="clubRecoveryPhraseInput" type="text" maxlength="40" autocomplete="off" placeholder="A short phrase, 8+ characters" class="w-full min-w-0 bg-studio-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-3.5 py-3.5 lg:py-2.5 text-base lg:text-sm font-mono text-white placeholder-slate-500 focus:outline-none">
                     </div>
 
                     <div id="clubRememberAndForgotRow" class="flex flex-wrap items-center justify-between gap-2 -mt-1">
@@ -1324,7 +1324,7 @@
                                 </div>
                             </div>
                         </div>
-                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-20 trim-save</p>
+                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-20 social-secure</p>
                     </div>
                 </div>
 
@@ -2444,8 +2444,13 @@
                                 <option value="3">Heavy (~3 / char)</option>
                             </select>
                         </div>
+                        <label id="srElTxtFile" class="inline-flex items-center gap-2 cursor-pointer select-none" title="For when you paste the prompt into your own AI chat instead of using Stage 2: the AI hands back the script as a downloadable .txt file.">
+                            <input id="srOptTxtFile" type="checkbox" onchange="srHandleConfigChange()" class="rounded bg-slate-800 border-slate-600 text-emerald-400 cursor-pointer">
+                            <span class="text-xs font-mono text-slate-200">Deliver as .txt File</span>
+                        </label>
                     </div>
                     <p id="srPromptModeHint" class="w-full text-[11px] font-mono text-slate-400 leading-snug"></p>
+                    <p id="srTxtFileHint" class="hidden w-full text-[11px] font-mono text-emerald-300 leading-snug"><i class="fa-solid fa-file-lines mr-1" aria-hidden="true"></i>This prompt asks your AI chat for a downloadable .txt file. Stage 2 still sends its own in-chat version, so the built-in generator is not affected.</p>
                 </div>
 
                 </div>
@@ -4973,6 +4978,7 @@
             srRating: 'artieb_suite_sr_rating_v1',
             srSceneHeadings: 'artieb_suite_sr_scene_v1',
             srSfx: 'artieb_suite_sr_sfx_v1',
+            srTxtFile: 'artieb_suite_sr_txtfile_v1',
             srImprov: 'artieb_suite_sr_improv_v1',
             srImprovFreq: 'artieb_suite_sr_improv_freq_v1',
             srPromptMode: 'artieb_suite_sr_prompt_mode_v1',
@@ -6214,6 +6220,8 @@
         let srIncludeSceneHeadings = false;
         let srIncludeSfx = false;
         let srIncludeImprov = false;
+        let srTxtFile = false; // Stage 1: ask the outside AI for a downloadable .txt file
+        let srStage2PromptText = ''; // the in-chat version of the script prompt, which Stage 2 sends to its own provider
         let srImprovFreq = 2;
         let srPromptMode = 'rich';
         // Book mode state. srOffSet always holds the wheel set that is NOT showing (Script wheels while in Book mode, and the reverse).
@@ -6258,6 +6266,7 @@
                 localStorage.setItem(SUITE_KEYS.srRating, srAudienceRating);
                 localStorage.setItem(SUITE_KEYS.srSceneHeadings, srIncludeSceneHeadings ? '1' : '0');
                 localStorage.setItem(SUITE_KEYS.srSfx, srIncludeSfx ? '1' : '0');
+                localStorage.setItem(SUITE_KEYS.srTxtFile, srTxtFile ? '1' : '0');
                 localStorage.setItem(SUITE_KEYS.srImprov, srIncludeImprov ? '1' : '0');
                 localStorage.setItem(SUITE_KEYS.srImprovFreq, String(srImprovFreq));
                 localStorage.setItem(SUITE_KEYS.srPromptMode, srPromptMode);
@@ -8019,7 +8028,8 @@
             srSegSet('srBookKindAdapt', srBookKind === 'adapt');
             ['srCardActs', 'srCardEpisodes', 'srCardLines'].forEach(id => show(id, !book));
             ['srCardChapters', 'srCardChapterLen', 'srCardDialogue'].forEach(id => show(id, book, true));
-            ['srElSceneHeadings', 'srElSfx', 'srElImprov'].forEach(id => show(id, !book));
+            ['srElSceneHeadings', 'srElSfx', 'srElImprov', 'srElTxtFile'].forEach(id => show(id, !book));
+            document.getElementById('srTxtFileHint')?.classList.toggle('hidden', !srTxtFile || book);
             const lbl = document.getElementById('srElementsLabel');
             if (lbl) lbl.textContent = book ? 'Book Elements:' : 'Script Elements:';
             const title = document.getElementById('srPromptSectionTitle');
@@ -8238,6 +8248,8 @@ Before outputting, verify that all ${N} chapters are written in full (none skipp
             }
             srIncludeSceneHeadings = document.getElementById('srOptSceneHeadings')?.checked ?? false;
             srIncludeSfx = document.getElementById('srOptSfx')?.checked ?? false;
+            srTxtFile = document.getElementById('srOptTxtFile')?.checked ?? false;
+            document.getElementById('srTxtFileHint')?.classList.toggle('hidden', !srTxtFile || srBookMode);
             srIncludeImprov = document.getElementById('srOptImprov')?.checked ?? false;
             const freqSel = document.getElementById('srImprovFreqSelect');
             if (freqSel) {
@@ -8307,7 +8319,7 @@ Before outputting, verify that all ${N} chapters are written in full (none skipp
             const finalCheckCore = srIncludeSfx
                 ? `Before outputting, verify the line counts${multiPart ? ', that every act of every episode is written in full (none skipped, merged, or cut short)' : ''}, that the format is consistent${srIncludeImprov ? ', that [IMPROV: hint] beats are included for characters' : ''}, and that [SFX] tags appear only on NARRATOR lines.`
                 : `Before outputting, verify the line counts${multiPart ? ', that every act of every episode is written in full (none skipped, merged, or cut short)' : ''}, that the format is consistent${srIncludeImprov ? ', that [IMPROV: hint] beats are included for characters' : ''}, and that no SFX tags appear.`;
-            const finalCheckRule = `${finalCheckCore}${rich ? ' Also confirm that the twist is planted early and pays off, that no stock names or banned phrases slipped in, and that no character announces their feelings outright.' : ''} Output only the script.`;
+            const finalCheckRule = (asFile) => `${finalCheckCore}${rich ? ' Also confirm that the twist is planted early and pays off, that no stock names or banned phrases slipped in, and that no character announces their feelings outright.' : ''} ${asFile ? 'Deliver only the .txt file, with at most one short sentence of confirmation in the chat.' : 'Output only the script.'}`;
 
             const charRangeLabel = actorsOnly === 1 ? 'character 1' : `characters 1 through ${actorsOnly}`;
             const episodeLengthNote = srEpisodeCount > 1 ? ` (~${estWordsPerEpisode} words per episode)` : '';
@@ -8323,6 +8335,7 @@ Before outputting, verify that all ${N} chapters are written in full (none skipp
             const ratingTaskDirective = ratingGuidanceMap[srAudienceRating] || ratingGuidanceMap['R'];
 
             if (srBookMode) {
+                srStage2PromptText = '';
                 area.value = srBuildBookPrompt({ premise0, premise1, premise2, ratingTaskDirective, rich, actorsOnly });
                 srFitPromptArea();
                 if (typeof sgSyncPromptFromRoulette === 'function') sgSyncPromptFromRoulette(false);
@@ -8369,11 +8382,11 @@ STORY SHAPE
 7. Subtext: characters never announce their feelings ("I'm scared," "I'm angry"). Show them through what they dodge, repeat, interrupt, or do.
 8. Specific beats generic: concrete nouns and odd, particular details. Banned filler: "a chill ran down," "the air was thick," "little did they know," "time stood still," "a beat of silence," and any final line that explains the moral or summarizes the story.` : '';
 
-            const promptText = `ROLE
+            const buildPromptText = (asFile) => `ROLE
 You are an expert audio drama scriptwriter, with a strong ear for overlapping, spontaneous dialogue.
 
 TASK
-Write a ${srEpisodeCount}-episode audio drama script (with ${srActCount} act${srActCount === 1 ? '' : 's'} per episode) as plain text in the chat itself: no markdown, bold, tables, or code blocks, and no file attachment. It will be performed as a live cold read by ${srTotalVoices} voice actors.
+Write a ${srEpisodeCount}-episode audio drama script (with ${srActCount} act${srActCount === 1 ? '' : 's'} per episode) ${asFile ? 'as a downloadable plain-text file (UTF-8, named audio-drama-script.txt): create and attach that file, and do not paste the script into the chat. Inside the file use no markdown, bold, tables, or code blocks. If you cannot create files, put the complete script in the chat as plain text instead.' : 'as plain text in the chat itself: no markdown, bold, tables, or code blocks, and no file attachment.'} It will be performed as a live cold read by ${srTotalVoices} voice actors.
 ${ratingTaskDirective}
 
 PREMISE
@@ -8418,9 +8431,10 @@ It WAS locked. Stop looking at me.
 6. Cold-read friendly: no tongue-twisters, no stiff or formal phrasing, no stage clichés (e.g., "We're running out of time," "Something's not right here").${richDialogueRules}
 
 FINAL CHECK
-${finalCheckRule}`;
+${finalCheckRule(asFile)}`;
 
-            area.value = promptText;
+            srStage2PromptText = buildPromptText(false);
+            area.value = buildPromptText(srTxtFile);
             srFitPromptArea();
             if (typeof sgSyncPromptFromRoulette === 'function') {
                 sgSyncPromptFromRoulette(false);
@@ -9622,7 +9636,7 @@ ${finalCheckRule}`;
             const srcArea = document.getElementById('srPromptPreviewArea');
             const dstArea = document.getElementById('sgPromptNotepad');
             if (srcArea && dstArea) {
-                dstArea.value = srcArea.value;
+                dstArea.value = (!srBookMode && srStage2PromptText) ? srStage2PromptText : srcArea.value;
             }
             if (forceOverwrite) {
                 sgPromptManuallyEdited = false;
@@ -9694,7 +9708,7 @@ ${finalCheckRule}`;
                         return;
                     }
                     if (!normalizedRecovery) {
-                        clubShowAuthError('Enter your Recovery Word / PIN to verify your account.');
+                        clubShowAuthError('Enter your Recovery Word (or PIN) to verify your account.');
                         return;
                     }
 
@@ -9755,7 +9769,7 @@ ${finalCheckRule}`;
                     // An account that was still on the old cloud login: give it a Firebase sign-in now, with its Recovery Word.
                     if (!secureReset && cloudReady && resetBridge && typeof resetBridge.authInfo === 'function' && resetBridge.authInfo().available) {
                         try {
-                            await clubWithCloudTimeout(resetBridge.signInAccount(username, [password], { localMatches: true, isOwner, recoveryWord: normalizedRecovery }), 25000);
+                            await clubWithCloudTimeout(resetBridge.signInAccount(username, [password], { localMatches: true, isOwner, recoveryWord: clubRecoveryWordProblem(normalizedRecovery, { username, password }) ? '' : normalizedRecovery }), 25000);
                         } catch (cloudErr) {
                             clubNoteIssue('Cloud sign-in setup after reset failed', cloudErr);
                         }
@@ -9796,7 +9810,12 @@ ${finalCheckRule}`;
                         return;
                     }
                     if (!normalizedRecovery) {
-                        clubShowAuthError('Please enter a Recovery Word or PIN in case you ever forget your password.');
+                        clubShowAuthError('Please enter a Recovery Word in case you ever forget your password.');
+                        return;
+                    }
+                    const weakRecovery = clubRecoveryWordProblem(normalizedRecovery, { username, password });
+                    if (weakRecovery) {
+                        clubShowAuthError(weakRecovery);
                         return;
                     }
                     if (users[username]) {
@@ -9813,7 +9832,7 @@ ${finalCheckRule}`;
                             const sec = await clubWithCloudTimeout(regBridge.registerSecureAccount(username, password, normalizedRecovery, isOwner), 25000);
                             if (sec.ok) {
                                 secureRegistered = true;
-                                if (!sec.recovery) setTimeout(() => showToast('Your cloud password reset could not be set up. Re-enter your Recovery Word in Account, then Password, to try again.', 'amber'), 2500);
+                                if (!sec.recovery) setTimeout(() => showToast('Your cloud password reset could not be set up. Open Club Hub, then Security, and set your Recovery Word again to try.', 'amber'), 2500);
                             } else if (sec.code !== 'unavailable') {
                                 clubShowAuthError(sec.error || `Could not register @${username}.`);
                                 return;
@@ -9841,6 +9860,7 @@ ${finalCheckRule}`;
                     clubSaveUsers(users);
                     clubCurrentUser = { username, isOwner };
                     window.clubCurrentUser = clubCurrentUser;
+                    clubRecoveryMarkDone(username);
                     clubPersistSessionAndRemember(username, isOwner);
                     await clubStoreBrowserCredential(username, password);
                     if (cloudReady) window.ClubCloudBridge.bindUserSession(username).catch(e => clubCloudUnreachable('sign-in sync', e));
@@ -9884,7 +9904,7 @@ ${finalCheckRule}`;
                                 secureSignedIn = true;
                                 cloudUser = sec.user || null;
                                 if (sec.mode === 'migrated' && !sec.recovery) {
-                                    setTimeout(() => showToast('Security update: open Account, then Password, and re-enter your Recovery Word so password reset keeps working.', 'amber'), 2500);
+                                    setTimeout(() => showToast('Security update: open Club Hub, then Security, and set a Recovery Word (8+ characters) so password reset keeps working.', 'amber'), 2500);
                                 }
                             } else if (sec.code !== 'unavailable') {
                                 secureHandled = true;
@@ -29880,10 +29900,11 @@ ${shape}`;
                 if (FIREBASE_AUTH_DEFAULT) return true;
                 try { return localStorage.getItem(AUTH_CANARY_KEY) === '1'; } catch (e) { return false; }
             }
-            // Friends and the inbox stay in their original records for now. The secure versions live in separate
-            // collections, so turning them on while accounts are still moving over would split people into two groups
-            // who cannot see each other's requests and messages. Accounts and vaults are protected first.
-            const SECURE_SOCIAL = false;
+            // Friends and the inbox. The secure versions live in separate collections (artieb_pairs, artieb_mail,
+            // artieb_mail_items) and need security rules v3 to be published. A browser uses them only once it is signed in
+            // to the cloud; accounts that have not signed in since the secure sign-in arrived still use the original records
+            // until they do, so for that time they cannot see requests and messages from people already on the secure ones.
+            const SECURE_SOCIAL = true;
             const AUTH_PRIMARY_DOMAIN = 'auth.artieb-studio.invalid';
             const AUTH_RECOVERY_DOMAIN = 'recovery.artieb-studio.invalid';
             const AUTH_STORE_KEY = 'artieb_cloud_auth_v1';
@@ -30495,6 +30516,16 @@ ${shape}`;
                 return { ok: true, recovery };
             }
 
+            // Sets a new recovery word without touching the password. Needs this browser to be signed in to the cloud as this user.
+            async function changeRecoverySecure(username, recoveryWord) {
+                const u = clubNormalizeUsername(username);
+                if (!authCapable() || !authUsernameOk(u)) return { ok: false, code: 'unavailable' };
+                authEnsureSession();
+                if (!authSession || authSession.username !== u) return { ok: false, code: 'nosession', error: 'Sign out and sign in again to change your recovery word.' };
+                const recovery = await authSetupRecovery(u, recoveryWord);
+                return { ok: true, recovery };
+            }
+
             async function colDelete(col, id, token) {
                 const res = await fetch(`${fsBase()}/${col}/${encodeURIComponent(id)}${fsKeyParam(true)}`, { method: 'DELETE', headers: await fsHeaders({}, token) });
                 if (!res.ok && res.status !== 404) throw cloudHttpError('Firestore', res.status, true);
@@ -30568,6 +30599,27 @@ ${shape}`;
                     }
                     await removeKv(inboxIndexPath(u), false);
                     await removeKv(`artieb_studio/friends/${enc}`, false);
+                    // 1b. secure inbox: what is waiting for this account (and the pieces of long sounds). Friend records are left as
+                    // they are: friends were told this account is going, and they hold nothing else of it.
+                    if (secured && await secureMode()) {
+                        let mailRows = [];
+                        try { mailRows = await colQuery('artieb_mail', 'to', 'eq', u); }
+                        catch (e) { if (e && (e.status === 401 || e.status === 403)) throw e; warnings.push('inbox'); }
+                        for (const row of mailRows) {
+                            const from = clubNormalizeUsername(row.data.from);
+                            if (!from || row.id !== mailDocId(u, from)) continue;
+                            const waiting = parseMailDoc(row.data, from).items;
+                            for (const m of waiting) {
+                                if (!clubIsSafeId(m.id)) continue;
+                                let pieces = 0;
+                                try { const body = await readBodyRec(true, m.id); pieces = Math.min(Math.max(Number(body && body.payload && body.payload.__chunks__) || 0, 0), BODY_MAX_CHUNKS); } catch (e) { /* the main record is still removed below */ }
+                                for (let i = 0; i < pieces; i++) { try { await colDelete('artieb_mail_items', chunkId(m.id, i), token); report.deleted++; } catch (e) { warnings.push('inbox'); } }
+                                try { await colDelete('artieb_mail_items', m.id, token); report.deleted++; } catch (e) { warnings.push('inbox'); }
+                            }
+                            await colDelete('artieb_mail', row.id, token);
+                            report.deleted++;
+                        }
+                    }
                     // 2. vault: every item the index lists, the index, the old single record and the soundboard
                     let index = null;
                     try { index = await readVaultIndex(u); } catch (e) { /* no index: nothing to follow */ }
@@ -31591,6 +31643,7 @@ ${shape}`;
                 registerSecureAccount,
                 resetSecure,
                 changePasswordSecure,
+                changeRecoverySecure,
                 signOut,
                 removeVaultItem,
                 pushUserSoundboard,
@@ -32286,6 +32339,9 @@ ${shape}`;
             if (forgotRow) forgotRow.classList.toggle('hidden', clubAuthMode !== 'signin');
             if (resetBackRow) resetBackRow.classList.toggle('hidden', clubAuthMode !== 'reset');
 
+            const recInput = document.getElementById('clubRecoveryPhraseInput');
+            if (recInput) recInput.placeholder = clubAuthMode === 'reset' ? 'Your Recovery Word (or PIN)' : 'A short phrase, 8+ characters (not just numbers)';
+
             if (submitBtn) submitBtn.textContent = clubAuthSubmitLabel();
         }
 
@@ -32302,6 +32358,40 @@ ${shape}`;
             errEl.classList.remove('hidden');
         }
 
+        // ---- Recovery Word strength (a recovery word can reset the account's login, so a short PIN is too easy to guess) ----
+        const CLUB_RECOVERY_MIN_LEN = 8;
+        const CLUB_RECOVERY_COMMON = new Set(['password', 'passw0rd', 'qwertyui', 'qwertyuiop', 'letmein1', 'iloveyou', 'welcome1', 'abcdefgh', 'abc12345', 'trustno1', 'admin123', 'mypassword', 'recovery', 'recoveryword', 'forgotten']);
+        // Returns '' when the word is acceptable, otherwise a message that says what to change.
+        function clubRecoveryWordProblem(word, ctx) {
+            const w = String(word || '').trim().toLowerCase();
+            const c = ctx || {};
+            if (w.length < CLUB_RECOVERY_MIN_LEN) return `Your Recovery Word needs at least ${CLUB_RECOVERY_MIN_LEN} characters. A short phrase works well, like "purple mic in the attic".`;
+            if (/^[0-9\s\-]+$/.test(w)) return 'A Recovery Word cannot be only numbers. Use words, or a short phrase.';
+            if (new Set(w.replace(/\s/g, '')).size < 4) return 'That Recovery Word repeats too much. Pick a phrase that is harder to guess.';
+            if (CLUB_RECOVERY_COMMON.has(w.replace(/\s+/g, ''))) return 'That Recovery Word is too common. Pick something only you would think of.';
+            if (c.username && w === String(c.username).toLowerCase()) return 'Your Recovery Word cannot be your username.';
+            if (c.password && w === String(c.password).trim().toLowerCase()) return 'Your Recovery Word should be different from your password.';
+            return '';
+        }
+        // Per browser and account: set once the person has chosen a recovery word under the strength rule (or says theirs is already long).
+        const CLUB_RECOVERY_DONE = 'artieb_club_recovery_v2:';
+        const CLUB_RECOVERY_TOLD = 'artieb_club_recovery_toast_v1:';
+        function clubRecoveryDone(u) { try { return localStorage.getItem(CLUB_RECOVERY_DONE + u) === '1'; } catch (e) { return true; } }
+        function clubRecoveryMarkDone(u) { if (u) clubStoreSet(CLUB_RECOVERY_DONE + u, '1'); }
+        function clubRecoveryNudge() {
+            const u = clubCurrentUser && clubCurrentUser.username;
+            if (!u || clubRecoveryDone(u)) return;
+            try { if (localStorage.getItem(CLUB_RECOVERY_TOLD + u) === '1') return; } catch (e) { return; }
+            clubStoreSet(CLUB_RECOVERY_TOLD + u, '1');
+            showToast('Security tip: open Club Hub, then Security, and set a longer Recovery Word. Short words and PINs are easy to guess.', 'amber');
+        }
+        function clubRecoveryNudgeSoon() { setTimeout(clubRecoveryNudge, 4000); }
+        function clubRecoveryDismiss() {
+            const u = clubCurrentUser && clubCurrentUser.username;
+            clubRecoveryMarkDone(u);
+            clubRenderHubBody();
+        }
+
         function clubPersistSessionAndRemember(username, isOwner) {
             const keepSignedIn = document.getElementById('clubRememberMeCheckbox')?.checked ?? true;
             try {
@@ -32311,6 +32401,7 @@ ${shape}`;
                     localStorage.removeItem(SUITE_KEYS.clubSession);
                 }
             } catch (e) { clubStorageFailed('sign-in session', e); }
+            clubRecoveryNudgeSoon();
         }
 
         async function clubStoreBrowserCredential(username, password) {
@@ -32426,7 +32517,7 @@ ${shape}`;
                 '<p style="margin:0 0 10px;color:#cbd5e1">Enter your password once so only you can open this account\'s cloud copy. You stay signed in and nothing else changes.</p>' +
                 '<label for="clubSecurePromptPw" id="clubSecurePromptPwLabel" style="' + labCss + '"></label>' +
                 '<input id="clubSecurePromptPw" type="password" autocomplete="current-password" style="' + fieldCss + '">' +
-                '<label for="clubSecurePromptRec" style="' + labCss + '">Recovery Word / PIN (optional, keeps password reset working)</label>' +
+                '<label for="clubSecurePromptRec" style="' + labCss + '">Recovery Word (optional, 8+ characters, keeps password reset working)</label>' +
                 '<input id="clubSecurePromptRec" type="password" autocomplete="off" style="' + fieldCss + '">' +
                 '<div id="clubSecurePromptMsg" role="status" aria-live="polite" style="min-height:16px;margin:0 0 8px;color:#fda4af"></div>' +
                 '<div style="display:flex;gap:8px">' +
@@ -32468,6 +32559,10 @@ ${shape}`;
                     if (localRecord && localRecord.recoveryHash) recOk = await clubVerifyHash(`rec_${rec}`, localRecord.recoveryHash);
                     else if (localRecord && localRecord.recoveryKey) recOk = String(localRecord.recoveryKey).trim().toLowerCase() === rec;
                     if (!recOk) { say('That Recovery Word / PIN does not match this account.'); return; }
+                    if (clubRecoveryWordProblem(rec, { username: u, password: pw })) {
+                        say('That word is too easy to guess to protect your cloud login. Leave this box empty and continue, then set a longer Recovery Word in Club Hub, Security.');
+                        return;
+                    }
                 }
                 const res = await clubWithCloudTimeout(
                     bridge.signInAccount(u, variants, { localMatches: true, matchedPassword: pw, isOwner: Boolean(clubCurrentUser.isOwner), recoveryWord: rec }),
@@ -32476,7 +32571,7 @@ ${shape}`;
                 if (res && res.ok) {
                     clubSecurePromptRemove();
                     try { await bridge.bindUserSession(u); } catch (e) { clubCloudUnreachable('sign-in sync', e); }
-                    showToast(rec || res.recovery ? 'Your cloud backup is secured.' : 'Your cloud backup is secured. To keep password reset working, re-enter your Recovery Word under Account, then Password.', 'emerald');
+                    showToast(rec || res.recovery ? 'Your cloud backup is secured.' : 'Your cloud backup is secured. To keep password reset working, set a Recovery Word in Club Hub, then Security.', 'emerald');
                     return;
                 }
                 if (res && res.code === 'unavailable') {
@@ -32935,6 +33030,18 @@ ${shape}`;
             const confirmPass = String(document.getElementById('clubSecConfirmPassInput')?.value || '').trim();
             const recoveryRaw = String(document.getElementById('clubSecRecoveryInput')?.value || '').trim();
 
+            if (!newPass && !recoveryRaw) {
+                showToast('Enter a new password, a new recovery word, or both.', 'amber');
+                return;
+            }
+            if (recoveryRaw) {
+                const weakRecovery = clubRecoveryWordProblem(recoveryRaw, { username: me, password: newPass });
+                if (weakRecovery) { showToast(weakRecovery, 'amber'); return; }
+            }
+            if (!newPass) {
+                await clubUpdateRecoveryOnly(me, recoveryRaw.toLowerCase());
+                return;
+            }
             if (newPass.length < 8) {
                 showToast('New password must be at least 8 characters.', 'amber');
                 return;
@@ -32995,8 +33102,46 @@ ${shape}`;
             };
             clubSaveUsers(users);
             await clubStoreBrowserCredential(me, newPass);
+            if (recoveryRaw) clubRecoveryMarkDone(me);
             clubRenderHubBody();
             showToast('Updated account password & recovery settings!', 'emerald');
+        }
+
+        // Changes only the recovery word; the password stays as it is.
+        async function clubUpdateRecoveryOnly(me, word) {
+            const users = clubGetUsers();
+            let recoveryHash;
+            try {
+                recoveryHash = await clubHashPasswordV2(`rec_${word}`);
+            } catch (hashErr) {
+                showToast(hashErr?.message || 'Could not secure the new recovery word.', 'rose');
+                return;
+            }
+            const secBridge = window.ClubCloudBridge;
+            const info = (secBridge && secBridge.isConnected() && typeof secBridge.authInfo === 'function') ? secBridge.authInfo() : null;
+            if (info && (info.available || info.signedIn)) {
+                if (!info.signedIn) {
+                    showToast('This browser is not signed in to the cloud. Sign out and sign in again, then change your recovery word.', 'amber');
+                    return;
+                }
+                try {
+                    const r = await secBridge.changeRecoverySecure(me, word);
+                    if (!r.ok) { showToast(r.error || 'Could not update the cloud recovery word.', 'rose'); return; }
+                    if (!r.recovery) { showToast('The new Recovery Word could not be saved to the cloud. Try again.', 'amber'); return; }
+                } catch (cloudErr) {
+                    clubNoteIssue('Cloud recovery word change failed', cloudErr);
+                    showToast('Could not reach the cloud, so your recovery word was not changed. Try again when you are online.', 'rose');
+                    return;
+                }
+            } else if (secBridge && secBridge.isConnected() && typeof secBridge.setAccountCredentials === 'function') {
+                await secBridge.setAccountCredentials(me, { recoveryHash }).catch(e => clubNoteIssue('recovery word change in the cloud', e));
+            }
+            const { password: _legacyPlain, recoveryKey: _legacyRecovery, ...userClean } = users[me] || { username: me };
+            users[me] = { ...userClean, username: me, recoveryHash, updatedAt: Date.now() };
+            clubSaveUsers(users);
+            clubRecoveryMarkDone(me);
+            clubRenderHubBody();
+            showToast('Recovery word updated. The old one no longer works.', 'emerald');
         }
 
         // ---- Renaming saved items from the User Profile panel ----
@@ -33387,18 +33532,25 @@ ${shape}`;
                     body.innerHTML = `<div class="rounded-2xl bg-studio-950 border border-slate-800 p-6 text-center text-xs font-mono text-slate-400">Sign in to manage your account password and recovery word.</div>`;
                     return;
                 }
-                body.innerHTML = `
+                const recoveryCard = clubRecoveryDone(me) ? '' : `
+                    <div id="clubRecoveryNudgeCard" class="rounded-2xl bg-amber-950/40 border border-amber-400/50 p-4 mb-3 space-y-2">
+                        <div class="font-display font-bold text-sm text-amber-200"><i class="fa-solid fa-key mr-1.5" aria-hidden="true"></i>Refresh your Recovery Word</div>
+                        <p class="text-xs text-slate-200 leading-relaxed">Your Recovery Word can reset your login if you forget your password, so a short word or a PIN is too easy to guess. Set a new one below: at least 8 characters, such as a short phrase, and not just numbers. You do not need to change your password.</p>
+                        <button type="button" onclick="clubRecoveryDismiss()" class="px-3 py-1.5 rounded-lg bg-studio-900 hover:bg-slate-800 text-amber-200 border border-amber-400/40 font-mono text-[10px] font-bold uppercase tracking-wider cursor-pointer">My Recovery Word is already long</button>
+                    </div>`;
+                body.innerHTML = `${recoveryCard}
                     <form onsubmit="clubUpdateAccountSecurity(event)" class="rounded-2xl bg-studio-950 border border-slate-800 p-4 space-y-3">
                         <div class="font-display font-bold text-sm text-white">Update Password &amp; Recovery Word (@${escapeHtml(me)})</div>
                         <div class="relative">
-                            <input id="clubSecNewPassInput" type="password" required minlength="8" autocomplete="new-password" placeholder="New Password (min 8 chars)" class="w-full bg-studio-900 border border-slate-700 rounded-xl pl-3 pr-[4.5rem] py-2 text-xs font-mono text-white focus:outline-none focus:border-cyan-400">
+                            <input id="clubSecNewPassInput" type="password" minlength="8" autocomplete="new-password" placeholder="New Password (min 8 chars, optional)" class="w-full bg-studio-900 border border-slate-700 rounded-xl pl-3 pr-[4.5rem] py-2 text-xs font-mono text-white focus:outline-none focus:border-cyan-400">
                             <button type="button" id="clubSecNewPassInputToggle" onclick="clubToggleSecPassword('clubSecNewPassInput')" data-pw-label="new password" aria-label="Show new password" aria-pressed="false" class="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-[10px] font-mono font-bold uppercase tracking-wider text-slate-300 hover:text-cyan-300 hover:bg-slate-800 cursor-pointer"><i class="fa-solid fa-eye" aria-hidden="true"></i><span>Show</span></button>
                         </div>
                         <div class="relative">
-                            <input id="clubSecConfirmPassInput" type="password" required minlength="8" autocomplete="new-password" placeholder="Confirm New Password" class="w-full bg-studio-900 border border-slate-700 rounded-xl pl-3 pr-[4.5rem] py-2 text-xs font-mono text-white focus:outline-none focus:border-cyan-400">
+                            <input id="clubSecConfirmPassInput" type="password" minlength="8" autocomplete="new-password" placeholder="Confirm New Password" class="w-full bg-studio-900 border border-slate-700 rounded-xl pl-3 pr-[4.5rem] py-2 text-xs font-mono text-white focus:outline-none focus:border-cyan-400">
                             <button type="button" id="clubSecConfirmPassInputToggle" onclick="clubToggleSecPassword('clubSecConfirmPassInput')" data-pw-label="confirm new password" aria-label="Show confirm new password" aria-pressed="false" class="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-[10px] font-mono font-bold uppercase tracking-wider text-slate-300 hover:text-cyan-300 hover:bg-slate-800 cursor-pointer"><i class="fa-solid fa-eye" aria-hidden="true"></i><span>Show</span></button>
                         </div>
-                        <input id="clubSecRecoveryInput" type="text" placeholder="Recovery Word / PIN (optional update)" class="w-full bg-studio-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none">
+                        <input id="clubSecRecoveryInput" type="text" maxlength="40" autocomplete="off" aria-describedby="clubSecRecoveryHint" placeholder="New Recovery Word (8+ characters, optional)" class="w-full bg-studio-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none">
+                        <p id="clubSecRecoveryHint" class="text-[11px] font-mono text-slate-400 leading-snug">Fill in the password, the recovery word, or both. A recovery word is used if you forget your password, so make it a short phrase that is hard to guess, not a PIN. A new one replaces the old one.</p>
                         <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display font-extrabold text-xs uppercase cursor-pointer">Update Security Settings</button>
                     </form>
                     <div id="clubDeleteAccountCard" class="rounded-2xl bg-studio-950 border border-rose-500/40 p-4 space-y-3 mt-3">
@@ -36037,6 +36189,7 @@ ${shape}`;
                     clubCurrentUser = savedSession;
                     window.clubCurrentUser = savedSession;
                     clubCloseLandingGate();
+                    clubRecoveryNudgeSoon();
                     if (window.ClubCloudBridge && window.ClubCloudBridge.isConnected()) {
                         window.ClubCloudBridge.bindUserSession(savedSession.username).catch(e => clubCloudUnreachable('sign-in sync', e));
                     }
@@ -36097,6 +36250,7 @@ ${shape}`;
                     rating: localStorage.getItem(SUITE_KEYS.srRating),
                     scene: localStorage.getItem(SUITE_KEYS.srSceneHeadings),
                     sfx: localStorage.getItem(SUITE_KEYS.srSfx),
+                    txt: localStorage.getItem(SUITE_KEYS.srTxtFile),
                     improv: localStorage.getItem(SUITE_KEYS.srImprov),
                     improvFreq: localStorage.getItem(SUITE_KEYS.srImprovFreq),
                     mode: localStorage.getItem(SUITE_KEYS.srPromptMode)
@@ -36117,6 +36271,7 @@ ${shape}`;
                     const setChk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = v === '1'; };
                     setChk('srOptSceneHeadings', savedPrefs.scene);
                     setChk('srOptSfx', savedPrefs.sfx);
+                    setChk('srOptTxtFile', savedPrefs.txt);
                     setChk('srOptImprov', savedPrefs.improv);
                     const freqSel = document.getElementById('srImprovFreqSelect');
                     if (freqSel && ['1', '2', '3'].includes(savedPrefs.improvFreq)) freqSel.value = savedPrefs.improvFreq;
