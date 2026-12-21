@@ -1359,7 +1359,7 @@
                                 </div>
                             </div>
                         </div>
-                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-21 stage6-top-spacing</p>
+                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-21 stage3-key-hint</p>
                     </div>
                 </div>
 
@@ -5116,6 +5116,7 @@
             readingStyle: 'artieb_suite_reading_style_v1',
             arenaCastSize: 'artieb_suite_arena_cast_size_v1',
             arCardSize: 'artieb_suite_ar_cast_card_size_v1',
+            shaperKeyHintOff: 'artieb_suite_shaper_key_hint_off_v1',
             arenaColors: 'artieb_suite_arena_colors_v1',
             arenaTbCollapsed: 'artieb_suite_arena_tb_collapsed_v1',
             arenaCastCollapsed: 'artieb_suite_arena_cast_collapsed_v1',
@@ -14654,6 +14655,77 @@ THE END`;
             return chunks;
         }
 
+        /* ---------- Stage 3: "AI shaping needs your key from Stage 2" pop-up ---------- */
+        let shaperKeyHintReturnFocus = null;
+        function shaperKeyHintSuppressed() {
+            try { return localStorage.getItem(SUITE_KEYS.shaperKeyHintOff) === '1'; } catch (e) { return false; }
+        }
+        function shaperShowKeyHint() {
+            if (shaperKeyHintSuppressed()) {
+                showToast('Shaped with the built-in shaper. Connect your AI key in Stage 2 for AI reformatting.', 'amber');
+                return;
+            }
+            let m = document.getElementById('shaperKeyHintModal');
+            if (!m) {
+                m = document.createElement('div');
+                m.id = 'shaperKeyHintModal';
+                m.className = 'hidden fixed inset-0 z-[96] bg-black/75 flex items-center justify-center p-3';
+                m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-labelledby', 'shaperKeyHintTitle');
+                m.innerHTML = `<div class="bg-studio-900 border border-amber-400/60 rounded-2xl p-5 w-full max-w-lg max-h-[92vh] overflow-y-auto flex flex-col gap-3 shadow-[0_0_30px_rgba(251,191,36,0.25)]">
+                    <div class="flex items-start justify-between gap-2">
+                        <h3 id="shaperKeyHintTitle" class="font-display font-bold text-white text-lg leading-tight"><i class="fa-solid fa-circle-check text-emerald-300 mr-2"></i>Shaped with the built-in shaper</h3>
+                        <button type="button" id="shaperKeyHintCloseBtn" onclick="shaperCloseKeyHint()" aria-label="Close" class="w-9 h-9 shrink-0 rounded-lg border border-slate-600 text-slate-200 hover:bg-slate-800 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                    <p class="text-sm text-slate-200 leading-snug">Your script was formatted for the Live Script Arena with the free built-in shaper. It finds the title, cast, acts and speakers on its own.</p>
+                    <p id="shaperKeyHintBody" class="text-sm text-slate-200 leading-snug"></p>
+                    <p class="text-xs text-slate-400 leading-snug">Your key stays in this browser tab and is cleared when you close it. It is never saved to your account or your backups.</p>
+                    <label class="inline-flex items-center gap-2 text-xs font-mono text-slate-300 cursor-pointer select-none"><input id="shaperKeyHintOffBox" type="checkbox" class="rounded bg-slate-800 border-slate-600 text-amber-400 cursor-pointer"> Don't show this again</label>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" id="shaperKeyHintGoBtn" onclick="shaperKeyHintGoToStage2()" class="px-3 py-2 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 border border-amber-300/70 text-xs font-bold uppercase tracking-wider cursor-pointer"><i class="fa-solid fa-arrow-right mr-1"></i>Go to Stage 2</button>
+                        <button type="button" onclick="shaperCloseKeyHint()" class="px-3 py-2 rounded-lg bg-studio-950 hover:bg-slate-800 text-slate-200 border border-slate-600 text-xs font-bold uppercase tracking-wider cursor-pointer">Stay here</button>
+                    </div></div>`;
+                m.addEventListener('click', ev => { if (ev.target === m) shaperCloseKeyHint(); });
+                m.addEventListener('keydown', ev => {
+                    if (ev.key !== 'Tab') return;
+                    const f = [...m.querySelectorAll('button, input')].filter(b => !b.disabled && b.offsetParent !== null);
+                    if (!f.length) return;
+                    const first = f[0], last = f[f.length - 1];
+                    if (ev.shiftKey && document.activeElement === first) { ev.preventDefault(); last.focus(); }
+                    else if (!ev.shiftKey && document.activeElement === last) { ev.preventDefault(); first.focus(); }
+                });
+                document.body.appendChild(m);
+            }
+            const signedIn = Boolean(clubCurrentUser && clubCurrentUser.username);
+            const hasKey = Boolean(sgApiKey && sgApiKey.trim());
+            const body = document.getElementById('shaperKeyHintBody');
+            if (body) body.textContent = !signedIn
+                ? 'For messy or unusual text, an AI can reformat it for you. That takes a free account and your own AI key, both set up in Stage 2 (Script Generator).'
+                : (hasKey
+                    ? 'Your AI key is entered in Stage 2 but not connected yet. Open Stage 2 and click Connect Key to turn on AI shaping.'
+                    : 'For messy or unusual text, an AI can reformat it for you. Connect your own AI key in Stage 2 (Script Generator) to turn that on.');
+            const box = document.getElementById('shaperKeyHintOffBox'); if (box) box.checked = false;
+            shaperKeyHintReturnFocus = document.activeElement;
+            m.classList.remove('hidden');
+            const go = document.getElementById('shaperKeyHintGoBtn'); if (go) go.focus();
+        }
+        function shaperKeyHintSavePref() {
+            const box = document.getElementById('shaperKeyHintOffBox');
+            if (box && box.checked) clubStoreSet(SUITE_KEYS.shaperKeyHintOff, '1');
+        }
+        function shaperCloseKeyHint(skipFocus) {
+            const m = document.getElementById('shaperKeyHintModal');
+            if (!m || m.classList.contains('hidden')) return;
+            shaperKeyHintSavePref();
+            m.classList.add('hidden');
+            if (!skipFocus && shaperKeyHintReturnFocus && shaperKeyHintReturnFocus.focus) { try { shaperKeyHintReturnFocus.focus(); } catch (e) { /* element gone */ } }
+            shaperKeyHintReturnFocus = null;
+        }
+        function shaperKeyHintGoToStage2() {
+            shaperCloseKeyHint(true);
+            switchStudioPage('generator');
+            setTimeout(() => { if (typeof sgKeyModalGoToKey === 'function') sgKeyModalGoToKey(); }, 120);
+        }
+
         async function shaperAiShapeRawScript() {
             const rawEl = document.getElementById('shaperRawInput');
             const outEl = document.getElementById('shaperOutputArea');
@@ -14668,6 +14740,7 @@ THE END`;
 
             if (!clubCurrentUser || !clubCurrentUser.username || !sgKeyVerified || !sgApiKey) {
                 runScriptShaper(true);
+                shaperShowKeyHint();
                 return;
             }
 
@@ -37076,6 +37149,8 @@ ${shape}`;
             if (e.key === 'Escape') {
                 const arCard = document.getElementById('arCastCardModal');
                 if (arCard && !arCard.classList.contains('hidden')) { e.preventDefault(); arCloseCastCard(); return; }
+                const shKeyM = document.getElementById('shaperKeyHintModal');
+                if (shKeyM && !shKeyM.classList.contains('hidden')) { e.preventDefault(); shaperCloseKeyHint(); return; }
                 const sgKeyM = document.getElementById('sgKeyNeededModal');
                 if (sgKeyM && !sgKeyM.classList.contains('hidden')) { e.preventDefault(); sgCloseKeyNeededModal(); return; }
                 if (srPaletteMenuIsOpen()) { e.preventDefault(); srPaletteMenuClose(true); return; }
