@@ -1354,7 +1354,7 @@
                                 </div>
                             </div>
                         </div>
-                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-21 stage4-queue-clear-cardfix</p>
+                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-21 big-banner-idle-messages</p>
                     </div>
                 </div>
 
@@ -3543,10 +3543,6 @@
                         <i class="fa-solid fa-folder-open text-cyan-300"></i>
                         <span>Actor Vault</span>
                     </button>
-                    <button type="button" onclick="csSaveCallbacksToVault()" title="Save all starred/callback actors as a new list in your Actor Vault" class="px-3 py-1.5 rounded-xl bg-amber-950/75 hover:bg-amber-900 text-amber-200 border border-amber-400/60 text-xs font-mono font-bold uppercase tracking-wider transition flex items-center gap-1.5 cursor-pointer">
-                        <i class="fa-solid fa-star text-amber-300"></i>
-                        <span>Save Callbacks (<span id="csCallbackCountBadge">0</span>)</span>
-                    </button>
                     <button id="csSoundboardToggleBtn" type="button" onclick="arenaToggleSoundboardDeck()" title="Toggle 6-Pad Live Soundboard (Key: S)" class="px-3 py-1.5 rounded-xl bg-amber-950/75 hover:bg-amber-900 text-amber-200 border border-amber-400/60 text-xs font-mono font-bold uppercase tracking-wider transition flex items-center gap-1.5 cursor-pointer">
                         <i class="fa-solid fa-table-cells text-amber-300"></i>
                         <span>SFX Board</span>
@@ -3560,6 +3556,10 @@
                             <i id="csMusicQuickPlayIcon" class="fa-solid fa-pause text-[11px]"></i>
                         </button>
                     </div>
+                    <button type="button" onclick="csSaveCallbacksToVault()" title="Save all starred/callback actors as a new list in your Actor Vault" class="px-3 py-1.5 rounded-xl bg-amber-950/75 hover:bg-amber-900 text-amber-200 border border-amber-400/60 text-xs font-mono font-bold uppercase tracking-wider transition flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-star text-amber-300"></i>
+                        <span>Save Callbacks (<span id="csCallbackCountBadge">0</span>)</span>
+                    </button>
                     <button id="csStadiumToggleBtn" type="button" onclick="csToggleStadium()" aria-pressed="true" title="Turn the Stadium look on or off" class="px-3 py-1.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 text-sky-200 border border-sky-400/60 text-xs font-mono font-bold uppercase tracking-wider transition flex items-center gap-1.5 cursor-pointer">
                         <i class="fa-solid fa-trophy text-sky-300"></i>
                         <span>Stadium: <span id="csStadiumToggleLabel">On</span></span>
@@ -6691,6 +6691,26 @@
         function srOnWheelBannersSuppressed() {
             return srBigBannerOn && window.matchMedia('(min-width: 1024px)').matches;
         }
+        // What an empty Big Banner column says. Each wheel gets its own line, picked at random when the column empties
+        // (never the same line on two wheels at once, never the same line it just showed) and kept until a result lands.
+        const SR_BB_IDLE_MESSAGES = [
+            'Spin to play!', 'Spin me!', 'Spin for your fate!', 'Give me a whirl!', 'Feeling lucky? Spin!',
+            'Let chance decide!', 'Your story awaits. Spin!', 'The wheel is waiting\u2026', 'Tempt fate. Spin!',
+            'What will it be? Spin to find out!', 'Surprise me. Spin!', 'Round and round we go!', 'Ready when you are. Spin!',
+            'Don\u2019t be shy. Spin!', 'Press spin and see!', 'Let the wheel decide!', 'Destiny is one spin away.',
+            'Go on, give it a spin!', 'Wheel of fortune, do your thing!', 'Your next big idea is one spin away.'
+        ];
+        let srBBIdleMsg = [null, null, null];
+        function srBBIdleFor(i) {
+            if (srBBIdleMsg[i]) return srBBIdleMsg[i];
+            const taken = new Set(srBBIdleMsg.filter(Boolean));
+            const last = srBBLastIdle[i];
+            let pool = SR_BB_IDLE_MESSAGES.filter(m => !taken.has(m) && m !== last);
+            if (!pool.length) pool = SR_BB_IDLE_MESSAGES.filter(m => m !== last);
+            srBBIdleMsg[i] = pool[Math.floor(Math.random() * pool.length)];
+            return srBBIdleMsg[i];
+        }
+        const srBBLastIdle = [null, null, null];
         function srRenderBigBanner() {
             [0, 1, 2].forEach(i => {
                 const lab = document.getElementById(`srBBLabel-${i}`);
@@ -6702,7 +6722,8 @@
                 if (srSpinning[i]) { ti.textContent = 'Spinning\u2026'; de.textContent = ''; ti.classList.add('opacity-60'); return; }
                 ti.classList.remove('opacity-60');
                 ti.textContent = w ? w.title : '\u2014';
-                de.textContent = w ? (w.desc || '') : 'Not spun yet.';
+                if (w) { if (srBBIdleMsg[i]) { srBBLastIdle[i] = srBBIdleMsg[i]; srBBIdleMsg[i] = null; } }
+                de.textContent = w ? (w.desc || '') : srBBIdleFor(i);
             });
             srBBSyncRemoveButtons();
             srHoldBigBannerHeight();
@@ -6809,6 +6830,8 @@
             if (btn) btn.setAttribute('aria-pressed', srBigBannerOn ? 'true' : 'false');
             if (icon) icon.className = srBigBannerOn ? 'fa-solid fa-compress' : 'fa-solid fa-expand';
             if (label) label.textContent = srBigBannerOn ? 'Hide big banner' : 'Big banner';
+            const clrBtn = document.getElementById('srClearAllBannersBtn');
+            if (clrBtn) clrBtn.title = srBigBannerOn ? 'Clear all three big banners (the current results)' : 'Dismiss all three wheel winner banners';
             if (srBigBannerOn) { srRenderBigBanner(); [0, 1, 2].forEach(srReserveBigBannerFor); [0, 1, 2].forEach(srDismissWinnerBanner); }
         }
         function srToggleBigBanner() {
@@ -7796,6 +7819,24 @@
         }
 
         function srDismissAllWinnerBanners() {
+            if (srBigBannerOn) {
+                // Big Banner mode: clear the three big banners, i.e. the three current results (a wheel that is still spinning is left alone).
+                const prev = srSelectedWedgeId.slice();
+                const had = [0, 1, 2].filter(i => srGetSelectedWedge(i) && !srSpinning[i]);
+                [0, 1, 2].forEach(i => { srDismissWinnerBanner(i); });
+                if (!had.length) { showToast('All three big banners are already clear.', 'info'); return; }
+                had.forEach(i => { srSelectedWedgeId[i] = null; });
+                srSaveLastSpin();
+                srUpdateSelectionDisplays();
+                srRenderBigBanner();
+                showUndoToast(`Cleared ${had.length === 3 ? 'all three' : had.length} big banner${had.length === 1 ? '' : 's'}.`, () => {
+                    had.forEach(i => { srSelectedWedgeId[i] = prev[i]; });
+                    srSaveLastSpin();
+                    srUpdateSelectionDisplays();
+                    if (srBigBannerOn) srRenderBigBanner();
+                });
+                return;
+            }
             let hadOpenBanner = false;
             [0, 1, 2].forEach(idx => {
                 const banner = document.getElementById(`srWinnerBanner-${idx}`);
@@ -15766,6 +15807,20 @@ ${chunks[idx]}`;
             arRoles.forEach(r => { if (arLockedRoles.has(r.charName) && shaperActorAssignments[r.charName]) keep[r.charName] = shaperActorAssignments[r.charName]; });
             const keptCount = Object.keys(keep).length;
             const hadCast = Object.keys(prevAssignments).length > keptCount;
+            // The actors who lose their role go back into the Actor Queue (once each, after anyone already waiting there).
+            const qInp = document.getElementById('arQueueInput');
+            const prevQueue = qInp ? qInp.value : '';
+            const returned = [];
+            if (qInp) {
+                const have = new Set(arGetQueueActors().map(n => n.toLowerCase()));
+                arRoles.forEach(r => {
+                    const a = prevAssignments[r.charName];
+                    if (!a || keep[r.charName]) return;
+                    const k = String(a).trim().toLowerCase();
+                    if (!k || have.has(k)) return;
+                    have.add(k); returned.push(String(a).trim());
+                });
+            }
             shaperActorAssignments = keep;
             arRoles.forEach(r => { if (!keep[r.charName]) r.active = true; });
             arPairLog = arPairLog.filter(e => keep[e.charName] === e.actor);
@@ -15775,7 +15830,12 @@ ${chunks[idx]}`;
             arDrawWheel();
             arRenderRolesList();
             arRenderAssignedCast();
-            const clearedMsg = keptCount ? `Cleared the cast, kept ${keptCount} locked.` : 'Cleared cast assignments & restored wheel roles.';
+            if (qInp && returned.length) {
+                qInp.value = [...arGetQueueActors(), ...returned].join(', ');
+                arHandleQueueChange();
+            }
+            const backNote = returned.length ? ` ${returned.length} actor${returned.length === 1 ? ' is' : 's are'} back in the queue.` : '';
+            const clearedMsg = (keptCount ? `Cleared the cast, kept ${keptCount} locked.` : 'Cleared cast assignments & restored wheel roles.') + backNote;
             if (hadCast) arLogAdd(clearedMsg);
             if (!hadCast) { showToast(keptCount ? `Nothing to clear: all ${keptCount} cast roles are locked.` : clearedMsg, 'amber'); return; }
             showUndoToast(clearedMsg, () => {
@@ -15783,6 +15843,7 @@ ${chunks[idx]}`;
                 const activeById = new Map(prevActive);
                 arRoles.forEach(r => { if (activeById.has(r.charName)) r.active = activeById.get(r.charName); });
                 clubStoreSet(SUITE_KEYS.actorMap, JSON.stringify(shaperActorAssignments));
+                if (qInp && returned.length) { qInp.value = prevQueue; arHandleQueueChange(); }
                 runScriptShaper(false);
                 arDrawWheel();
                 arRenderRolesList();
