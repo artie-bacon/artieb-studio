@@ -600,6 +600,11 @@
         @media (min-width: 1280px) { #page-prompt .spin-all-cta { margin-right: 0; } }
         /* Stage 5: focus ring on lines and character cards, phone reading strip, comfortable tap targets */
         #page-arena .turn-card:focus-visible, #page-arena [id^="arenaRosterCard-"]:focus-visible, #page-arena p.teleprompter-dialogue[tabindex]:focus-visible { outline: 3px solid #ffffff; outline-offset: 3px; }
+        /* Bottom-right sticky buttons: roomier gaps, and the Director's Megaphone (DM) gets extra space on both sides so a slip while changing speed or jumping to the top can not fire it. */
+        #arenaFloatingActionStack { gap: .75rem; }
+        #arenaFloatingActionStack #arenaFloatingDmBtn { margin-top: .75rem; margin-bottom: .75rem; }
+        #arenaFloatingActionStack #arenaFloatingSpeedControl button { padding-top: .7rem; padding-bottom: .7rem; }
+        @media (pointer: coarse) { #arenaFloatingActionStack button { min-height: 44px; } }
         .arena-tb-phone { display: none; }
         @media (max-width: 767.98px) {
             #arenaStickyToolbar:not(.tb-collapsed) .arena-tb-foldbtn { display: inline-flex; }
@@ -991,7 +996,9 @@
         #page-arena .arena-book-line { text-indent: 1.5rem; }
         @media (min-width: 640px) { #page-arena .arena-book-line { text-indent: 2rem; } }
         html:not([data-rs-bars="off"]) #page-arena .arena-book-line { text-indent: 0; border-left: 5px solid var(--bk, #22d3ee); padding-left: .9rem; border-radius: .3rem .75rem .75rem .3rem; }
-        html:not([data-rs-bars="off"]) #page-arena .arena-book-line.bk-narr { border-left: 2px solid rgba(148,163,184,.5); }
+        html:not([data-rs-bars="off"]) #page-arena .arena-book-line.bk-narr { border-left: 3px solid rgba(148,163,184,.6); border-left-color: color-mix(in srgb, var(--bk, #94a3b8) 70%, transparent); background: rgba(148,163,184,.08); }
+        html:not([data-rs-bars="off"]) #page-arena .arena-book-line.bk-narr:hover { background: rgba(148,163,184,.17); }
+        html[data-rs-italic] #page-arena .arena-book-line.bk-narr { font-style: italic; }
         html:not([data-rs-bars="off"]) #page-arena .bk-quote { color: var(--rs-fg, #f8fafc); background: rgba(34,211,238,.16); background: color-mix(in srgb, var(--bk, #22d3ee) 24%, transparent); padding: .05em .3em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
         html:not([data-rs-italic]) #page-arena .teleprompter-cue { font-style: normal; }
         html:not([data-rs-italic]) #page-arena .teleprompter-dialogue.italic { font-style: normal; border-left: 3px solid rgba(192,132,252,.55); padding-left: .7em; }
@@ -1347,7 +1354,7 @@
                                 </div>
                             </div>
                         </div>
-                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-21 booth-toolbar-order</p>
+                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-21 book-narrator-panel</p>
                     </div>
                 </div>
 
@@ -16878,6 +16885,9 @@ ${chunks[idx]}`;
                         </div>
                     `
                     : '';
+                // The narrator keeps its own color unless a character already uses it (the default narrator purple is also the second palette color).
+                const bookCharHexes = new Set(blocks.filter(b => b.type === 'turn' && !b.isNarrator).map(b => String(b.hex || '').toLowerCase()));
+                const bookNarrHex = (hex) => bookCharHexes.has(String(hex || '').toLowerCase()) ? '#e5d9b6' : hex;
                 const bookInnerHtml = blocks.map((block, bIdx) => {
                     if (block.type === 'act' || block.type === 'end') {
                         return `
@@ -16910,11 +16920,12 @@ ${chunks[idx]}`;
                             </button>
                         </span>
                     `;
+                    const bookHex = block.isNarrator ? bookNarrHex(block.hex || '#c084fc') : (block.hex || '#22d3ee');
                     const speakerTag = block.charName
-                        ? `<span style="color: ${block.hex || '#22d3ee'};" class="font-display font-extrabold uppercase tracking-wider mr-1.5">${escapeHtml(block.charName)}</span>${bookActorBadgeHtml}${bookActorEditorHtml}`
+                        ? `<span style="color: ${bookHex};" class="font-display font-extrabold uppercase tracking-wider mr-1.5">${escapeHtml(block.charName)}</span>${bookActorBadgeHtml}${bookActorEditorHtml}`
                         : '';
                     return `
-                        <p id="arenaBlockAnchor-${bIdx}" tabindex="0" role="group" aria-label="Line ${arenaTurnIndices.indexOf(bIdx) + 1} of ${arenaTurnIndices.length}, ${escapeHtml(block.charName)}. Press Enter to open." onkeydown="arenaCardKey(event, 'turn', ${bIdx})" onclick="arenaOpenTurnPopup(${bIdx})" style="--bk: ${escapeHtml(block.hex || '#22d3ee')};" class="arena-book-line${block.isNarrator ? ' bk-narr' : ''} group teleprompter-dialogue text-slate-100 hover:bg-slate-800/45 rounded-xl px-3 py-1.5 transition cursor-pointer">
+                        <p id="arenaBlockAnchor-${bIdx}" tabindex="0" role="group" aria-label="Line ${arenaTurnIndices.indexOf(bIdx) + 1} of ${arenaTurnIndices.length}, ${escapeHtml(block.charName)}. Press Enter to open." onkeydown="arenaCardKey(event, 'turn', ${bIdx})" onclick="arenaOpenTurnPopup(${bIdx})" style="--bk: ${escapeHtml(bookHex)};" class="arena-book-line${block.isNarrator ? ' bk-narr' : ''} group teleprompter-dialogue text-slate-100 hover:bg-slate-800/45 rounded-xl px-3 py-1.5 transition cursor-pointer">
                             ${speakerTag}${arenaFormatBookParagraphWithQuotes(block.dialogue)}
                         </p>
                     `;
