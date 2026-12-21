@@ -1354,7 +1354,7 @@
                                 </div>
                             </div>
                         </div>
-                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-21 cast-card-over-wheel</p>
+                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-21 stage4-queue-clear-cardfix</p>
                     </div>
                 </div>
 
@@ -3070,7 +3070,7 @@
            <!-- LEFT: SINGULAR ROULETTE WHEEL STAGE (7 COLS) -->
            <section class="lg:col-span-7 relative rounded-3xl bg-studio-900/95 border border-purple-400/50 actor-wheel-glow p-5 sm:p-7 flex flex-col space-y-6 overflow-hidden">
                <button type="button" id="srPaletteBtn-ar-top" data-sr-palette-btn="ar" onclick="srPaletteMenuToggle('ar', event)" aria-haspopup="dialog" aria-expanded="false" aria-controls="srPaletteMenu" aria-label="Choose a color palette for the Actor Roulette wheel" title="Wheel colors" class="absolute top-3 right-3 z-10 w-8 h-8 inline-flex items-center justify-center rounded-lg bg-studio-950/90 border border-slate-700 hover:border-purple-400/70 text-purple-300 hover:text-purple-200 transition cursor-pointer"><i class="fa-solid fa-palette"></i></button>
-               <div class="flex justify-between items-center border-b border-slate-800 pb-4 pr-10 flex-wrap gap-2">
+               <div style="margin-top:0" class="flex justify-between items-center border-b border-slate-800 pb-4 pr-10 flex-wrap gap-2">
                    <div>
                        <div class="flex flex-wrap items-center gap-2"><div class="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-widest text-purple-300 font-bold">
                            <i class="fa-solid fa-dharmachakra"></i> STAGE 04: ACTOR ROULETTE
@@ -3201,6 +3201,7 @@
                                <button type="button" onclick="clubOpenHub('actors')" title="Load a saved Actor List from your Actor Vault" class="px-2 py-0.5 rounded-md bg-studio-950 hover:bg-slate-800 text-cyan-200 border border-cyan-500/40 text-[10px] font-mono font-bold transition flex items-center gap-1 cursor-pointer">
                                    <i class="fa-solid fa-folder-open"></i> Vault
                                </button>
+                               <button id="arClearQueueBtn" type="button" disabled onclick="arClearQueueTap(this)" title="Clear the Actor Queue (tap twice to confirm)" class="px-2 py-0.5 rounded-md bg-rose-950/75 hover:bg-rose-900 text-rose-200 border border-rose-500/50 text-[10px] font-mono font-bold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">Clear Queue</button>
                                <span id="arQueueCountBadge" class="text-emerald-300 font-bold">0 in queue</span>
                            </div>
                        </div>
@@ -15058,12 +15059,12 @@ ${chunks[idx]}`;
             }
             arCardReturnFocus = document.activeElement;
             arApplyCardSize();
-            try { const st = m.parentElement; if (st && st.scrollIntoView) st.scrollIntoView({ block: 'center', inline: 'nearest' }); } catch (e) { /* ignore */ }
             m.classList.remove('hidden');
             const draw = () => arDrawCastCard(document.getElementById('arCardCanvas'));
             draw();
-            if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!m.classList.contains('hidden')) draw(); });
-            const c = document.getElementById('arCardCloseBtn'); if (c) c.focus();
+            if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!m.classList.contains('hidden')) { draw(); arPositionCardPanel(); } });
+            arPositionCardPanel();
+            const c = document.getElementById('arCardCloseBtn'); if (c) c.focus({ preventScroll: true });
             arAnnounce('Cast card opened.');
         }
         const AR_CARD_SIZES = {
@@ -15081,18 +15082,56 @@ ${chunks[idx]}`;
             const lbl = document.getElementById('arCardSizeLabel'); if (lbl) lbl.textContent = cfg.label;
             const btn = document.getElementById('arCardSizeBtn'); if (btn) btn.setAttribute('aria-label', `Cast card size: ${cfg.label}. Press to change.`);
         }
+        // The card sits centred on the wheel but is kept inside the part of the page you are looking at, so the page never scrolls.
+        function arPositionCardPanel() {
+            const m = document.getElementById('arCastCardModal');
+            const panel = document.getElementById('arCastCardPanel');
+            if (!m || !panel || m.classList.contains('hidden') || !m.parentElement) return;
+            panel.style.position = 'absolute';
+            panel.style.transform = 'none';
+            const st = m.parentElement.getBoundingClientRect();
+            const vw = document.documentElement.clientWidth, vh = window.innerHeight, margin = 8;
+            const hdr = document.getElementById('studioTopHeader');
+            const topMin = Math.max(margin, hdr ? Math.round(hdr.getBoundingClientRect().bottom) + margin : margin);
+            // Never taller than the space under the sticky header: the picture scrolls inside the card instead.
+            const scr = document.getElementById('arCardScroll');
+            if (scr) {
+                arApplyCardSize();
+                const chrome = panel.offsetHeight - scr.offsetHeight;
+                const room = vh - topMin - margin - chrome;
+                if (scr.offsetHeight > room) scr.style.maxHeight = Math.max(120, room) + 'px';
+            }
+            const pw = panel.offsetWidth, ph = panel.offsetHeight;
+            let left = st.left + st.width / 2 - pw / 2;
+            let top = st.top + st.height / 2 - ph / 2;
+            left = Math.max(margin, Math.min(left, vw - pw - margin));
+            top = Math.max(topMin, Math.min(top, vh - ph - margin));
+            panel.style.left = Math.round(left - st.left) + 'px';
+            panel.style.top = Math.round(top - st.top) + 'px';
+        }
+        window.addEventListener('resize', () => arPositionCardPanel());
         function arToggleCardSize() {
             const order = ['compact', 'large', 'xlarge'];
             arCardSize = order[(order.indexOf(arCardSize) + 1) % order.length];
             clubStoreSet(SUITE_KEYS.arCardSize, arCardSize);
             arApplyCardSize();
+            arPositionCardPanel();
             arAnnounce(`Cast card size ${AR_CARD_SIZES[arCardSize].label}.`);
+        }
+        // The open Cast Card follows the cast: redrawn whenever it changes, and closed when nobody is cast any more
+        // (Clear Cast, Clear Characters, an emptied wheel).
+        function arRefreshOpenCastCard() {
+            const m = document.getElementById('arCastCardModal');
+            if (!m || m.classList.contains('hidden')) return;
+            if (!arRoles.length || !arCastRows().some(r => r.actor)) { arCloseCastCard(); return; }
+            arDrawCastCard(document.getElementById('arCardCanvas'));
+            arPositionCardPanel();
         }
         function arCloseCastCard() {
             const m = document.getElementById('arCastCardModal');
             if (!m || m.classList.contains('hidden')) return;
             m.classList.add('hidden');
-            if (arCardReturnFocus && arCardReturnFocus.focus) { try { arCardReturnFocus.focus(); } catch (e) { /* element gone */ } }
+            if (arCardReturnFocus && arCardReturnFocus.focus) { try { arCardReturnFocus.focus({ preventScroll: true }); } catch (e) { /* element gone */ } }
             arCardReturnFocus = null;
         }
         function arDownloadCastCard() {
@@ -15593,11 +15632,23 @@ ${chunks[idx]}`;
             const list = arGetQueueActors();
             const badge = document.getElementById('arQueueCountBadge');
             if (badge) badge.textContent = `${list.length} in queue`;
+            const clrQ = document.getElementById('arClearQueueBtn'); if (clrQ) clrQ.disabled = !list.length;
             clubStoreSet(SUITE_KEYS.arQueue, document.getElementById('arQueueInput')?.value || '');
             arUpdateCountCheck();
             arRenderQueueChips();
         }
 
+        function arClearQueue() {
+            const inp = document.getElementById('arQueueInput');
+            if (!inp) return;
+            const prev = inp.value;
+            if (!prev.trim()) { showToast('The Actor Queue is already empty.', 'amber'); return; }
+            const n = arGetQueueActors().length;
+            inp.value = '';
+            arHandleQueueChange();
+            showUndoToast(`Cleared ${n} actor${n === 1 ? '' : 's'} from the Actor Queue.`, () => { inp.value = prev; arHandleQueueChange(); });
+        }
+        function arClearQueueTap(btn) { twoTapConfirm(btn, arClearQueue); }
         function arShuffleQueue() {
             const inp = document.getElementById('arQueueInput');
             if (!inp) return;
@@ -15642,6 +15693,7 @@ ${chunks[idx]}`;
             arUpdateCountCheck();
             arRenderQueueChips();
             arUpdateCastListBox();
+            arRefreshOpenCastCard();
             if (!listEl) return;
 
             if (!arRoles.length) {
@@ -35634,9 +35686,13 @@ ${shape}`;
             }
             clubCloseHub();
             if (currentStudioPage === 'casting') {
-                // From Stage 6 you stay in the Casting Stadium: the actors go straight onto its roster.
-                const added = csSyncFromActorQueue(true);
-                showToast(added ? `Added ${added} actor${added === 1 ? '' : 's'} from "${item.title}" to the Casting Stadium.` : `The actors in "${item.title}" are already in the Casting Stadium.`, 'emerald');
+                // From Stage 6 you stay in the Casting Stadium. The actors go into the Actor Queue only; Sync Queue here pulls them onto the roster when you want that.
+                showToast(`Loaded "${item.title}" into the Actor Queue. Tap Sync Queue to add them to the Casting Stadium.`, 'emerald');
+                return;
+            }
+            if (currentStudioPage === 'actor') {
+                // From Stage 4 you stay put: the actors are in the Actor Queue (and the Script Shaper's actor box).
+                showToast(`Loaded "${item.title}" into the Actor Queue.`, 'emerald');
                 return;
             }
             // Anywhere else, loading an actor list takes you to Stage 3, where the actors are matched to the roles (the Actor Queue in Stage 4 is filled too).
