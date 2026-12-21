@@ -1354,7 +1354,7 @@
                                 </div>
                             </div>
                         </div>
-                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-21 book-narrator-panel</p>
+                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-21 cast-actor-list</p>
                     </div>
                 </div>
 
@@ -3226,6 +3226,18 @@
                        <div id="arAssignedCastList" class="max-h-[300px] overflow-y-auto space-y-2 pr-1"></div>
                        <div class="flex flex-wrap items-center gap-2 pt-1">
                            <button id="arCastCardBtn" type="button" onclick="arOpenCastCard()" title="Make a picture of the finished cast to download or post" class="px-2.5 py-1 rounded-lg bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 border border-purple-400/70 text-[10px] font-mono font-extrabold uppercase tracking-wider transition cursor-pointer inline-flex items-center gap-1.5"><i class="fa-solid fa-id-card"></i>Cast Card</button>
+                       </div>
+                       <div id="arCastListBox" class="rounded-xl border border-slate-800 bg-studio-950/60 p-3 space-y-2">
+                           <div class="flex items-center justify-between gap-2 flex-wrap">
+                               <label for="arCastListText" class="text-[11px] font-mono uppercase font-bold text-slate-300">Cast list (actors) <span id="arCastListCount" class="text-emerald-300 normal-case font-bold"></span></label>
+                               <label class="inline-flex items-center gap-1.5 text-[11px] font-mono text-slate-300 cursor-pointer select-none"><input id="arCastListRoles" type="checkbox" onchange="arUpdateCastListBox()" class="rounded bg-slate-800 border-slate-600 text-emerald-400 cursor-pointer"> With roles</label>
+                           </div>
+                           <textarea id="arCastListText" readonly rows="2" onfocus="this.select()" placeholder="Cast an actor and the comma-separated list shows up here." class="w-full resize-y bg-studio-900 border border-slate-700 focus:border-emerald-400 rounded-lg px-2.5 py-2 text-xs font-mono text-emerald-100 placeholder-slate-500 focus:outline-none"></textarea>
+                           <div class="flex flex-wrap items-center gap-2">
+                               <button id="arCastListCopyBtn" type="button" onclick="arCopyCastList()" class="px-2.5 py-1 rounded-lg bg-studio-900 hover:bg-slate-800 text-slate-200 border border-slate-600 text-[10px] font-mono font-bold uppercase tracking-wider transition cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"><i class="fa-solid fa-copy"></i>Copy</button>
+                               <button id="arCastListTxtBtn" type="button" onclick="arSaveCastListTxt()" class="px-2.5 py-1 rounded-lg bg-studio-900 hover:bg-slate-800 text-cyan-200 border border-cyan-500/40 text-[10px] font-mono font-bold uppercase tracking-wider transition cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"><i class="fa-solid fa-download"></i>.txt</button>
+                               <button id="arCastListVaultBtn" type="button" onclick="arSaveCastListToVault()" title="Save these actors as a list in your Actor Vault" class="px-2.5 py-1 rounded-lg bg-emerald-950/80 hover:bg-emerald-900 text-emerald-200 border border-emerald-400/50 text-[10px] font-mono font-bold uppercase tracking-wider transition cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"><i class="fa-solid fa-bookmark"></i>Save to Vault</button>
+                           </div>
                        </div>
                        <details id="arLogBox" class="rounded-xl border border-slate-800 bg-studio-950/60 px-3 py-2">
                            <summary class="cursor-pointer text-[11px] font-mono uppercase font-bold text-slate-300">Draw log (<span id="arLogCount">0</span>)</summary>
@@ -14886,6 +14898,49 @@ ${chunks[idx]}`;
         function arCastRows() {
             return arRoles.map(r => ({ char: r.charName, actor: (shaperActorAssignments[r.charName] || '').trim() }));
         }
+        // The actors in the cast as one comma-separated line, in role order, each actor once (an actor playing two roles is listed once).
+        function arCastActorList(withRoles) {
+            const seen = new Map();
+            arCastRows().forEach(r => {
+                if (!r.actor) return;
+                const key = r.actor.toLowerCase();
+                if (!seen.has(key)) seen.set(key, { name: r.actor, roles: [] });
+                seen.get(key).roles.push(r.char);
+            });
+            const list = [...seen.values()];
+            return { count: list.length, text: list.map(a => withRoles ? `${a.name} (${a.roles.join(' & ')})` : a.name).join(', ') };
+        }
+        function arUpdateCastListBox() {
+            const ta = document.getElementById('arCastListText');
+            if (!ta) return;
+            const withRoles = Boolean(document.getElementById('arCastListRoles')?.checked);
+            const r = arCastActorList(withRoles);
+            ta.value = r.text;
+            const cnt = document.getElementById('arCastListCount');
+            if (cnt) cnt.textContent = r.count ? `· ${r.count} actor${r.count === 1 ? '' : 's'}` : '';
+            ['arCastListCopyBtn', 'arCastListTxtBtn', 'arCastListVaultBtn'].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = !r.count; });
+        }
+        function arCopyCastList() {
+            const t = arCastActorList(Boolean(document.getElementById('arCastListRoles')?.checked));
+            if (!t.count) { showToast('Cast at least one character first.', 'amber'); return; }
+            arCopyText(t.text, 'Actor list copied.');
+        }
+        function arSaveCastListTxt() {
+            const t = arCastActorList(Boolean(document.getElementById('arCastListRoles')?.checked));
+            if (!t.count) { showToast('Cast at least one character first.', 'amber'); return; }
+            const blob = new Blob([t.text + '\n'], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = 'Cast Actors.txt';
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 2000);
+            showToast('Actor list saved as Cast Actors.txt.', 'emerald');
+        }
+        function arSaveCastListToVault() {
+            const t = arCastActorList(false);
+            if (!t.count) { showToast('Cast at least one character first.', 'amber'); return; }
+            clubOpenSaveActorListModal(t.text);
+        }
         function arCastText() {
             return arCastRows().map(r => `${r.char} — ${r.actor || '(uncast)'}`).join('\n');
         }
@@ -15519,6 +15574,7 @@ ${chunks[idx]}`;
             arUpdateWheelA11y();
             arUpdateCountCheck();
             arRenderQueueChips();
+            arUpdateCastListBox();
             if (!listEl) return;
 
             if (!arRoles.length) {
