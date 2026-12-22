@@ -608,6 +608,9 @@
         #arenaFloatingCountBtn[aria-pressed="true"]::after { content: "ON"; opacity: 1; }
         @media (pointer: coarse) { #arenaFloatingActionStack button { min-height: 44px; } }
         .arena-tb-phone { display: none; }
+        @media (min-width: 768px) { #arenaStickyToolbar.tb-desk-hidden > div > #arenaTbControls { display: none; } }
+        #arenaTbDeskExtras { display: none; }
+        @media (min-width: 768px) { #arenaStickyToolbar.tb-desk-hidden #arenaTbDeskExtras { display: inline-flex; } }
         @media (max-width: 767.98px) {
             #arenaStickyToolbar:not(.tb-collapsed) .arena-tb-foldbtn { display: inline-flex; }
             #arenaStickyToolbar.tb-collapsed .arena-tb-openbtn, #arenaStickyToolbar.tb-collapsed .arena-tb-dir { display: inline-flex; }
@@ -1361,7 +1364,7 @@
                                 </div>
                             </div>
                         </div>
-                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-22 sticky-auto-off</p>
+                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-22 arena-hide-top</p>
                     </div>
                 </div>
 
@@ -3309,7 +3312,7 @@
         <!-- Sticky Sub-Header Teleprompter Controls & Progress Bar -->
         <div id="arenaStickyToolbar" class="sticky z-30 bg-studio-950/95 backdrop-blur-md border-b border-slate-800 shadow-xl" style="top: var(--header-height, 62px);">
             <div class="px-2.5 sm:px-6 lg:px-8 py-2 sm:py-2.5 flex flex-wrap justify-between items-center gap-2">
-                <div class="w-full lg:w-auto flex flex-wrap items-center justify-between sm:justify-start gap-2">
+                <div class="w-full lg:w-auto lg:flex-1 flex flex-wrap items-center justify-between sm:justify-start gap-2">
                     <button type="button" id="stageGuideBtn-arena" data-stage-guide-btn="arena" onclick="stageGuideToggle('arena', event)" aria-expanded="false" aria-controls="stageGuidePopover" title="How to use Live Script Arena" class="inline-flex items-center gap-1.5 px-2.5 py-1 shrink-0 rounded-full bg-studio-950/90 hover:bg-slate-800 border border-emerald-400/50 hover:border-emerald-300 text-[10px] font-mono font-bold text-emerald-300 transition cursor-pointer"><i class="fa-solid fa-circle-info"></i><span>Guide</span></button>
                     <button type="button" id="arenaTbToggleOpen" onclick="arenaToggleToolbarCollapse()" aria-expanded="true" aria-controls="arenaStickyToolbar" title="Fold the controls away to read" class="arena-tb-phone arena-tb-foldbtn ml-auto px-2.5 py-1.5 rounded-xl bg-studio-900 hover:bg-slate-800 text-slate-200 border border-slate-600 text-xs font-bold transition items-center gap-1.5 cursor-pointer">
                         <i class="fa-solid fa-chevron-up text-[10px]"></i><span>Hide</span>
@@ -3338,9 +3341,23 @@
                             <span>Direction</span>
                         </button>
                     </div>
+                    <!-- Desktop: tuck the controls away and keep just this row (Director's Megaphone included) -->
+                    <div class="hidden md:inline-flex ml-auto items-center gap-2 shrink-0">
+                        <span id="arenaTbDeskExtras" class="items-center gap-2">
+                            <button type="button" id="arenaTbDeskSticky" onclick="arenaToggleStickyButtons()" title="Toggle Bottom-Right Sticky Buttons On/Off" class="inline-flex px-3 py-1.5 rounded-xl bg-cyan-950/75 hover:bg-cyan-900 text-cyan-200 border border-cyan-400/50 text-xs font-bold transition items-center gap-1.5 cursor-pointer">
+                                <i id="arenaTbDeskStickyIcon" class="fa-solid fa-eye"></i><span id="arenaTbDeskStickyLabel">Sticky: ON</span>
+                            </button>
+                            <button type="button" id="arenaTbDeskTop" onclick="window.scrollTo({top: 0, behavior: 'smooth'})" title="Scroll to Top" class="inline-flex px-2.5 py-1.5 rounded-xl bg-studio-900 hover:bg-slate-800 text-emerald-300 border border-emerald-400/50 text-xs font-bold transition items-center gap-1.5 cursor-pointer">
+                                <i class="fa-solid fa-arrow-up text-[10px]"></i><span>Top</span>
+                            </button>
+                        </span>
+                        <button type="button" id="arenaTbDeskBtn" onclick="arenaToggleDeskControls()" aria-expanded="true" aria-controls="arenaTbControls" title="Hide the controls below and keep the Director's Megaphone" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-studio-900 hover:bg-slate-800 text-slate-200 border border-slate-600 text-xs font-bold transition cursor-pointer shrink-0">
+                            <i id="arenaTbDeskIcon" class="fa-solid fa-chevron-up text-[10px]"></i><span id="arenaTbDeskLabel">Hide controls</span>
+                        </button>
+                    </div>
                 </div>
                 
-                <div class="w-full lg:w-auto flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2 flex-wrap">
+                <div id="arenaTbControls" class="w-full lg:w-auto flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2 flex-wrap">
                     <!-- Phone only: fold the controls away into one reading strip -->
                     <button type="button" id="arenaTbToggle" onclick="arenaToggleToolbarCollapse()" aria-expanded="false" aria-controls="arenaStickyToolbar" title="Open the controls again" class="arena-tb-phone arena-tb-openbtn px-2.5 py-1.5 rounded-xl bg-studio-900 hover:bg-slate-800 text-slate-200 border border-slate-600 text-xs font-bold transition items-center gap-1.5 cursor-pointer">
                         <i class="fa-solid fa-chevron-down text-[10px]"></i><span>Controls</span>
@@ -5127,6 +5144,7 @@
             shaperKeyHintOff: 'artieb_suite_shaper_key_hint_off_v1',
             arenaColors: 'artieb_suite_arena_colors_v1',
             arenaTbCollapsed: 'artieb_suite_arena_tb_collapsed_v1',
+            arenaTbDeskHidden: 'artieb_suite_arena_tb_desk_hidden_v1',
             arenaCastCollapsed: 'artieb_suite_arena_cast_collapsed_v1',
             arenaMyRole: 'artieb_suite_arena_my_role_v1',
             arenaReadLine: 'artieb_suite_arena_read_line_v1',
@@ -18238,6 +18256,54 @@ ${chunks[idx]}`;
             updateStickyOffsets();
         }
         function arenaToggleToolbarCollapse() { arenaApplyToolbarCollapse(!arenaTbCollapsed, true); }
+
+        // Desktop: "Hide controls" tucks everything but the Director's Megaphone row away so the script gets more room.
+        let arenaTbDeskHidden = false;
+        function arenaApplyDeskControls(hidden, persist) {
+            arenaTbDeskHidden = Boolean(hidden);
+            const tb = document.getElementById('arenaStickyToolbar');
+            if (!tb) return;
+            let anchor = null, top0 = 0;
+            if (currentStudioPage === 'arena' && (window.scrollY || 0) > 0) {
+                const barBottom = tb.getBoundingClientRect().bottom;
+                anchor = Array.from(document.querySelectorAll('#arenaBlocksContainer [id^="arenaBlockAnchor-"], #arenaHeaderContainer [id^="arenaRosterCard-"]'))
+                    .find(el => el.getBoundingClientRect().bottom > barBottom + 4) || null;
+                if (anchor) top0 = anchor.getBoundingClientRect().top;
+            }
+            const root = document.documentElement;
+            const prevAnchoring = root.style.overflowAnchor;
+            root.style.overflowAnchor = 'none';
+            tb.classList.toggle('tb-desk-hidden', arenaTbDeskHidden);
+            const btn = document.getElementById('arenaTbDeskBtn');
+            if (btn) {
+                btn.setAttribute('aria-expanded', arenaTbDeskHidden ? 'false' : 'true');
+                btn.title = arenaTbDeskHidden ? 'Show the controls again' : "Hide the controls below and keep the Director's Megaphone";
+            }
+            const lbl = document.getElementById('arenaTbDeskLabel'); if (lbl) lbl.textContent = arenaTbDeskHidden ? 'Show controls' : 'Hide controls';
+            const ic = document.getElementById('arenaTbDeskIcon'); if (ic) ic.className = `fa-solid ${arenaTbDeskHidden ? 'fa-chevron-down' : 'fa-chevron-up'} text-[10px]`;
+            if (persist) clubStoreSet(SUITE_KEYS.arenaTbDeskHidden, arenaTbDeskHidden ? '1' : '0');
+            if (anchor) {
+                const delta = anchor.getBoundingClientRect().top - top0;
+                if (delta) { arenaHeaderSettleUntil = performance.now() + 500; window.scrollBy(0, delta); }
+            }
+            root.style.overflowAnchor = prevAnchoring;
+            updateStickyOffsets();
+        }
+        function arenaToggleDeskControls() {
+            arenaApplyDeskControls(!arenaTbDeskHidden, true);
+            // With the controls tucked away the sticky buttons (play, speed, count-in, Director) are how you run the script, so they come on.
+            // The Sticky button beside "Show controls" turns them off again.
+            if (arenaTbDeskHidden && !arenaStickyButtonsEnabled) {
+                arenaStickyButtonsEnabled = true;
+                clubStoreSet(SUITE_KEYS.arenaStickyButtons, '1');
+            }
+            arenaApplyStickyButtonsState();
+        }
+        function arenaLoadDeskControls() {
+            let on = false;
+            try { on = localStorage.getItem(SUITE_KEYS.arenaTbDeskHidden) === '1'; } catch (e) { on = false; }
+            arenaApplyDeskControls(on, false);
+        }
         function arenaLoadToolbarCollapse() {
             let on = false;
             try { on = localStorage.getItem(SUITE_KEYS.arenaTbCollapsed) === '1'; } catch (e) { on = false; }
@@ -19050,6 +19116,18 @@ ${chunks[idx]}`;
             }
             if (icon) icon.className = arenaStickyButtonsEnabled ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash';
             if (lbl) lbl.textContent = !arenaStickyButtonsEnabled ? 'Sticky: OFF' : (fits ? 'Sticky: ON' : 'Sticky: Too narrow');
+            // With Hide on, the row's own Top button is only needed while the sticky buttons (which carry a Top pill) are off.
+            const dTop = document.getElementById('arenaTbDeskTop');
+            if (dTop) dTop.style.display = (arenaStickyButtonsEnabled && fits) ? 'none' : '';
+            const dBtn = document.getElementById('arenaTbDeskSticky');
+            if (dBtn) {
+                dBtn.className = arenaStickyButtonsEnabled
+                    ? 'inline-flex px-3 py-1.5 rounded-xl bg-cyan-950/75 hover:bg-cyan-900 text-cyan-200 border border-cyan-400/50 text-xs font-bold transition items-center gap-1.5 cursor-pointer'
+                    : 'inline-flex px-3 py-1.5 rounded-xl bg-studio-900 hover:bg-slate-800 text-slate-400 border border-slate-700 text-xs font-bold transition items-center gap-1.5 cursor-pointer';
+                const dIc = document.getElementById('arenaTbDeskStickyIcon'); if (dIc) dIc.className = arenaStickyButtonsEnabled ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash';
+                const dLb = document.getElementById('arenaTbDeskStickyLabel'); if (dLb) dLb.textContent = !arenaStickyButtonsEnabled ? 'Sticky: OFF' : (fits ? 'Sticky: ON' : 'Sticky: Too narrow');
+                dBtn.title = (arenaStickyButtonsEnabled && !fits) ? 'The window is too narrow for the sticky buttons, so they are hidden. Make the window wider to bring them back.' : 'Toggle Bottom-Right Sticky Buttons On/Off';
+            }
             if (btn) btn.title = (arenaStickyButtonsEnabled && !fits) ? 'The window is too narrow for the sticky buttons, so they are hidden. Make the window wider to bring them back.' : 'Toggle Bottom-Right Sticky Buttons On/Off';
             // With the floating buttons off there is no Back-to-top pill, so the settings bar gets its own Top button on wide screens
             // (phones always have it).
@@ -37669,6 +37747,7 @@ ${shape}`;
             srLoadHistoryStore();
             srLoadBigBanner();
             arenaLoadToolbarCollapse();
+            arenaLoadDeskControls();
             arenaLoadReaderPrefs();
             sgLoadSafetyNet();
             sgUpdatePremiseNotice();
