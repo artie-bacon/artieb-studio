@@ -1364,7 +1364,7 @@
                                 </div>
                             </div>
                         </div>
-                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-22 arena-hide-top</p>
+                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-22 queue-wrap-focus</p>
                     </div>
                 </div>
 
@@ -3204,9 +3204,9 @@
                        </div>
                    </div>
                    <div class="space-y-2">
-                       <div class="text-[11px] font-mono text-slate-400 flex justify-between items-center gap-2 uppercase">
+                       <div class="text-[11px] font-mono text-slate-400 flex flex-wrap justify-between items-center gap-x-2 gap-y-1.5 uppercase">
                            <span>Actor Queue (Actor 1, Actor 2...)</span>
-                           <div class="flex items-center gap-1.5 shrink-0">
+                           <div class="flex flex-wrap items-center gap-1.5 max-w-full">
                                <button type="button" onclick="clubOpenSaveActorListFromQueue()" title="Save current Actor Queue to your Actor Vault" class="px-2 py-0.5 rounded-md bg-emerald-950/80 hover:bg-emerald-900 text-emerald-200 border border-emerald-400/50 text-[10px] font-mono font-bold transition flex items-center gap-1 cursor-pointer">
                                    <i class="fa-solid fa-bookmark"></i> Save
                                </button>
@@ -16407,6 +16407,8 @@ ${chunks[idx]}`;
         let arenaCurrentPopupRosterIdx = -1;
         let arenaPopupFirstLineOnly = false;
         let arenaPopupSourceRosterIdx = -1;
+        // When a Character Card is opened from a line pop-up, the line it came from (so the card can offer Back to Line). -1 otherwise.
+        let arenaCardReturnBlockIdx = -1;
         let arenaAutoScrolling = false;
         let arenaScrollSpeed = 1.0;
         let arenaSpeedAuto = true;   // true until the person picks a speed or types a pace: then the scroll speed keeps the WPM box at 150
@@ -16473,7 +16475,7 @@ ${chunks[idx]}`;
             clubStoreSet(SUITE_KEYS.arenaCastSize, arenaPopupSize);
             arenaApplyPopupSizeClasses();
             if (arenaCurrentPopupBlockIdx !== -1) arenaOpenTurnPopup(arenaCurrentPopupBlockIdx, arenaPopupFirstLineOnly);
-            else if (arenaCurrentPopupRosterIdx !== -1) arenaOpenCastCardPopup(arenaCurrentPopupRosterIdx);
+            else if (arenaCurrentPopupRosterIdx !== -1) arenaOpenCastCardPopup(arenaCurrentPopupRosterIdx, arenaCardReturnBlockIdx);
         }
 
         function arenaUpdateCharColor(charName, hex) {
@@ -16483,7 +16485,7 @@ ${chunks[idx]}`;
             clubStoreSet(SUITE_KEYS.arenaColors, JSON.stringify(arenaCharColors));
             arenaParseAndRender();
             if (arenaCurrentPopupBlockIdx !== -1) arenaOpenTurnPopup(arenaCurrentPopupBlockIdx, arenaPopupFirstLineOnly);
-            else if (arenaCurrentPopupRosterIdx !== -1) arenaOpenCastCardPopup(arenaCurrentPopupRosterIdx);
+            else if (arenaCurrentPopupRosterIdx !== -1) arenaOpenCastCardPopup(arenaCurrentPopupRosterIdx, arenaCardReturnBlockIdx);
         }
 
         function arenaUpdateActorName(charName, actorName) {
@@ -16591,8 +16593,9 @@ ${chunks[idx]}`;
         }
 
         function arenaSaveEditedPopupBio(rIdx) {
+            const returnBlock = arenaCardReturnBlockIdx;
             arenaSaveEditedRosterBio(null, rIdx);
-            arenaOpenCastCardPopup(rIdx);
+            arenaOpenCastCardPopup(rIdx, returnBlock);
         }
 
         function arenaStartEditingTurn(event, bIdx) {
@@ -17515,9 +17518,32 @@ ${chunks[idx]}`;
             }
         }
 
-        function arenaOpenCastCardPopup(rosterIdx) {
+        // Character Card opened from a line pop-up: no Prev/Next Character, and a Back to Line button returns to that exact line.
+        // After a pop-up view switch re-draws the pop-up, keyboard focus goes to the new view's main button instead of dropping to the page.
+        function arenaFocusPopupEl(id) {
+            const el = document.getElementById(id);
+            if (el && el.offsetParent !== null) { try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); } }
+        }
+        function arenaOpenCardFromLine(rosterIdx, blockIdx) {
+            arenaOpenCastCardPopup(rosterIdx, blockIdx);
+            arenaFocusPopupEl('arenaBackToLineBtn');
+        }
+        // Back to Character / Character Card from a First Line view: land on the card's First Line button (the way back).
+        function arenaOpenCardFromFirstLine(rosterIdx) {
+            arenaOpenCastCardPopup(rosterIdx);
+            arenaFocusPopupEl('arenaCardFirstLineBtn');
+        }
+        function arenaBackToLine() {
+            const b = arenaCardReturnBlockIdx;
+            arenaCardReturnBlockIdx = -1;
+            if (b >= 0 && arenaBlocks[b] && arenaBlocks[b].type === 'turn') { arenaOpenTurnPopup(b, false); arenaFocusPopupEl('arenaPopupCardBtn'); }
+            else arenaClosePopup();
+        }
+        function arenaOpenCastCardPopup(rosterIdx, returnBlockIdx = -1) {
             const role = arenaCastRoster[rosterIdx];
             if (!role) return;
+            arenaCardReturnBlockIdx = (Number.isInteger(returnBlockIdx) && returnBlockIdx >= 0 && arenaBlocks[returnBlockIdx] && arenaBlocks[returnBlockIdx].type === 'turn') ? returnBlockIdx : -1;
+            const fromLine = arenaCardReturnBlockIdx !== -1;
             arenaStopAutoScroll();
             arenaRememberPopupOpener();
             arenaCurrentPopupRosterIdx = rosterIdx;
@@ -17569,7 +17595,7 @@ ${chunks[idx]}`;
                 : 'px-3.5 py-2 rounded-xl bg-studio-950 hover:bg-slate-800 border font-display font-bold text-xs uppercase tracking-wider transition flex items-center gap-2 cursor-pointer';
             const firstTurnBlockIdx = arenaBlocks.findIndex(b => b.type === 'turn' && b.charName === role.charName);
             const firstLineBtnHtml = firstTurnBlockIdx !== -1
-                ? `<button type="button" onclick="arenaOpenCharacterFirstLine(${rosterIdx})" style="border-color:${hex}77; color:${hex};" class="${headerActionBtnClasses} shadow-inner"><i class="fa-solid fa-microphone-lines"></i> <span>First Line</span></button>`
+                ? `<button type="button" id="arenaCardFirstLineBtn" onclick="arenaOpenCharacterFirstLine(${rosterIdx}, true)" style="border-color:${hex}77; color:${hex};" class="${headerActionBtnClasses} shadow-inner"><i class="fa-solid fa-microphone-lines"></i> <span>First Line</span></button>`
                 : '';
             // Pops the Director's Megaphone message up for everyone, asking this actor if they want their first line.
             const askActorLabel = role.actorName ? `Ask ${role.actorName}` : 'Ask for first line';
@@ -17604,8 +17630,9 @@ ${chunks[idx]}`;
                                 class="${headerActionBtnClasses} text-cyan-300 border-cyan-500/50">
                                 <i class="fa-solid fa-pen"></i> <span>Edit Bio</span>
                             </button>
-                            ${firstLineBtnHtml}
-                            ${askFirstLineBtnHtml}
+                            ${fromLine
+                                ? `<button type="button" id="arenaBackToLineBtn" onclick="arenaBackToLine()" style="border-color:${hex}77; color:${hex};" class="${headerActionBtnClasses} shadow-inner"><i class="fa-solid fa-arrow-left"></i> <span>Back to Line</span></button>`
+                                : `${firstLineBtnHtml}${askFirstLineBtnHtml}`}
                         </div>
                     </div>
                     <div id="arenaPopupBioReadView">
@@ -17640,12 +17667,14 @@ ${chunks[idx]}`;
             if (prevBtn) {
                 prevBtn.innerHTML = '<i class="fa-solid fa-chevron-left mr-2"></i>Prev Character';
                 prevBtn.disabled = rosterIdx <= 0;
+                prevBtn.classList.toggle('hidden', fromLine);
             }
             if (nextBtn) {
                 nextBtn.innerHTML = 'Next Character<i class="fa-solid fa-chevron-right ml-2"></i>';
                 nextBtn.disabled = rosterIdx >= arenaCastRoster.length - 1;
+                nextBtn.classList.toggle('hidden', fromLine);
             }
-            if (hints) hints.textContent = '← / → Prev/Next Character • Esc to Close';
+            if (hints) hints.textContent = fromLine ? 'Esc to Close' : '← / → Prev/Next Character • Esc to Close';
 
             if (modal) {
                 modal.classList.remove('hidden');
@@ -17684,7 +17713,7 @@ ${chunks[idx]}`;
             arenaOpenDirector(msg.toUpperCase());
         }
 
-        function arenaOpenCharacterFirstLine(rosterIdx) {
+        function arenaOpenCharacterFirstLine(rosterIdx, focusBack = false) {
             const role = arenaCastRoster[rosterIdx];
             if (!role) return;
             const firstTurnIdx = arenaBlocks.findIndex(b => b.type === 'turn' && (
@@ -17696,6 +17725,7 @@ ${chunks[idx]}`;
                 return;
             }
             arenaOpenTurnPopup(firstTurnIdx, true, rosterIdx);
+            if (focusBack) arenaFocusPopupEl('arenaBackToCharBtn');
         }
 
         function arenaOpenTurnPopup(blockIdx, firstLineOnly = false, sourceRosterIdx = -1) {
@@ -17705,6 +17735,7 @@ ${chunks[idx]}`;
             arenaRememberPopupOpener();
             arenaCurrentPopupBlockIdx = blockIdx;
             arenaCurrentPopupRosterIdx = -1;
+            arenaCardReturnBlockIdx = -1;
             arenaPopupFirstLineOnly = Boolean(firstLineOnly);
             if (arenaPopupFirstLineOnly) {
                 if (sourceRosterIdx >= 0) {
@@ -17727,18 +17758,23 @@ ${chunks[idx]}`;
             const prevBtn = document.getElementById('arenaPrevTurnBtn');
             const nextBtn = document.getElementById('arenaNextTurnBtn');
             const hints = document.getElementById('arenaPopupFooterHints');
+            if (prevBtn) prevBtn.classList.remove('hidden');
+            if (nextBtn) nextBtn.classList.remove('hidden');
 
             arenaApplyPopupSizeClasses();
             const hex = block.hex || '#22d3ee';
             if (card) card.style.borderColor = hex;
 
             const turnPos = arenaTurnIndices.indexOf(blockIdx);
+            // First Line pop-up: Prev / Next step through this character's own lines only.
+            const charLines = arenaPopupFirstLineOnly ? arenaCharTurnList(arenaPopupCharForFirstLine(block)) : [];
+            const charPos = arenaPopupFirstLineOnly ? charLines.indexOf(blockIdx) : -1;
             const backToCharHeaderBtnHtml = (arenaPopupFirstLineOnly && arenaPopupSourceRosterIdx >= 0)
-                ? `<button type="button" onclick="arenaOpenCastCardPopup(${arenaPopupSourceRosterIdx})" style="border-color:${hex}77; color:${hex};" class="mr-2 px-3 py-1.5 rounded-xl bg-studio-950 hover:bg-slate-800 border font-display font-bold text-xs uppercase tracking-wider transition inline-flex items-center gap-1.5 cursor-pointer shadow-inner"><i class="fa-solid fa-arrow-left"></i> <span>Back to Character</span></button>`
+                ? `<button type="button" id="arenaBackToCharBtn" onclick="arenaOpenCardFromFirstLine(${arenaPopupSourceRosterIdx})" style="border-color:${hex}77; color:${hex};" class="mr-2 px-3 py-1.5 rounded-xl bg-studio-950 hover:bg-slate-800 border font-display font-bold text-xs uppercase tracking-wider transition inline-flex items-center gap-1.5 cursor-pointer shadow-inner"><i class="fa-solid fa-arrow-left"></i> <span>Back to Character</span></button>`
                 : '';
             if (meta) {
                 meta.innerHTML = arenaPopupFirstLineOnly
-                    ? `${backToCharHeaderBtnHtml}<i class="fa-solid fa-microphone-lines" style="color:${hex};"></i> <span>FIRST LINE PREVIEW • ${escapeHtml(block.charName)}</span>`
+                    ? `${backToCharHeaderBtnHtml}<i class="fa-solid fa-microphone-lines" style="color:${hex};"></i> <span>${charLines.length > 1 && charPos > 0 ? `LINE ${charPos + 1} OF ${charLines.length}` : 'FIRST LINE PREVIEW'} • ${escapeHtml(block.charName)}${charLines.length > 1 && charPos === 0 ? ` (1 OF ${charLines.length})` : ''}</span>`
                     : `<i class="fa-solid fa-quote-left" style="color:${hex};"></i> <span>LINE ${turnPos + 1} OF ${arenaTurnIndices.length}</span>${arenaPopupMineTag(block)}`;
             }
 
@@ -17778,6 +17814,12 @@ ${chunks[idx]}`;
                     </p>
                 `;
 
+            // Character Card shortcut: from a First Line preview use the character it was opened from; from any other line, the speaker's own card.
+            const popupPrimaryName = String(block.charName || '').split(/\s*\/\s*/)[0].trim();
+            const popupCardRosterIdx = (arenaPopupFirstLineOnly && arenaPopupSourceRosterIdx >= 0)
+                ? arenaPopupSourceRosterIdx
+                : arenaCastRoster.findIndex(r => r.charName === popupPrimaryName);
+
             if (body) {
                 body.innerHTML = `
                     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
@@ -17786,8 +17828,8 @@ ${chunks[idx]}`;
                             ${actorBadgeHtml}
                         </div>
                         <div class="flex items-center gap-2 shrink-0">
-                            ${(arenaPopupFirstLineOnly && arenaPopupSourceRosterIdx >= 0)
-                                ? `<button type="button" onclick="arenaOpenCastCardPopup(${arenaPopupSourceRosterIdx})" style="border-color:${hex}77; color:${hex};" class="px-3.5 py-2 rounded-xl bg-studio-950 hover:bg-slate-800 border font-display font-bold text-xs uppercase tracking-wider transition flex items-center gap-2 cursor-pointer shadow-inner"><i class="fa-solid fa-id-card"></i> <span>Character Card</span></button>`
+                            ${popupCardRosterIdx >= 0
+                                ? `<button type="button" id="arenaPopupCardBtn" onclick="${arenaPopupFirstLineOnly ? `arenaOpenCardFromFirstLine(${popupCardRosterIdx})` : `arenaOpenCardFromLine(${popupCardRosterIdx}, ${blockIdx})`}" style="border-color:${hex}77; color:${hex};" class="px-3.5 py-2 rounded-xl bg-studio-950 hover:bg-slate-800 border font-display font-bold text-xs uppercase tracking-wider transition flex items-center gap-2 cursor-pointer shadow-inner"><i class="fa-solid fa-id-card"></i> <span>Character Card</span></button>`
                                 : ''}
                             <button type="button"
                                 onclick="document.getElementById('arenaPopupTurnReadView').classList.add('hidden'); document.getElementById('arenaPopupTurnEditView').classList.remove('hidden'); const inp = document.getElementById('arenaPopupDialogueInput'); inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length);"
@@ -17836,7 +17878,7 @@ ${chunks[idx]}`;
             }
 
             if (navFooter) {
-                if (arenaPopupFirstLineOnly) {
+                if (arenaPopupFirstLineOnly && charLines.length <= 1) {
                     navFooter.classList.add('hidden');
                     navFooter.classList.remove('flex');
                 } else {
@@ -17847,14 +17889,14 @@ ${chunks[idx]}`;
 
             if (prevBtn) {
                 prevBtn.innerHTML = '<i class="fa-solid fa-chevron-left mr-2"></i>Prev Line';
-                prevBtn.disabled = arenaPopupFirstLineOnly || turnPos <= 0;
+                prevBtn.disabled = arenaPopupFirstLineOnly ? charPos <= 0 : turnPos <= 0;
             }
             if (nextBtn) {
                 nextBtn.innerHTML = 'Next Line<i class="fa-solid fa-chevron-right ml-2"></i>';
-                nextBtn.disabled = arenaPopupFirstLineOnly || turnPos >= arenaTurnIndices.length - 1;
+                nextBtn.disabled = arenaPopupFirstLineOnly ? charPos >= charLines.length - 1 : turnPos >= arenaTurnIndices.length - 1;
             }
             if (hints) {
-                hints.textContent = arenaPopupFirstLineOnly ? 'Esc to Close' : '← / → Prev/Next Line • Esc to Close';
+                hints.textContent = arenaPopupFirstLineOnly ? (charLines.length > 1 ? `← / → ${block.charName}'s Prev/Next Line • Esc to Close` : 'Esc to Close') : '← / → Prev/Next Line • Esc to Close';
             }
 
             if (modal) {
@@ -17904,6 +17946,7 @@ ${chunks[idx]}`;
             arenaCurrentPopupRosterIdx = -1;
             arenaPopupFirstLineOnly = false;
             arenaPopupSourceRosterIdx = -1;
+            arenaCardReturnBlockIdx = -1;
             arenaSyncModalScrollLock();
             // A first-line preview is only a peek: closing it leaves the script exactly where it was.
             if (wasOpen) arenaRestorePopupFocus(wasFirstLine ? -1 : lastBlock, lastRoster, wasFirstLine);
@@ -17942,8 +17985,27 @@ ${chunks[idx]}`;
             document.body.style.overflow = locked ? 'hidden' : '';
         }
 
+        // Every spoken line of one character, in script order (a shared "A / B" line counts for both). Used by the First Line pop-up's Prev / Next.
+        function arenaCharTurnList(charName) {
+            const nm = String(charName || '');
+            return arenaTurnIndices.filter(i => {
+                const b = arenaBlocks[i];
+                return b && b.type === 'turn' && (b.charName === nm || String(b.charName || '').split(/\s*\/\s*/).includes(nm));
+            });
+        }
+        function arenaPopupCharForFirstLine(block) {
+            const r = arenaPopupSourceRosterIdx >= 0 ? arenaCastRoster[arenaPopupSourceRosterIdx] : null;
+            return r ? r.charName : (block ? block.charName : '');
+        }
         function arenaNavigatePopup(delta) {
+            if (arenaCurrentPopupBlockIdx !== -1 && arenaPopupFirstLineOnly) {
+                const list = arenaCharTurnList(arenaPopupCharForFirstLine(arenaBlocks[arenaCurrentPopupBlockIdx]));
+                const nextPos = list.indexOf(arenaCurrentPopupBlockIdx) + delta;
+                if (nextPos >= 0 && nextPos < list.length) arenaOpenTurnPopup(list[nextPos], true, arenaPopupSourceRosterIdx);
+                return;
+            }
             if (arenaCurrentPopupRosterIdx !== -1) {
+                if (arenaCardReturnBlockIdx !== -1) return; // opened from a line: use Back to Line, not Prev/Next Character
                 const nextIdx = arenaCurrentPopupRosterIdx + delta;
                 if (nextIdx >= 0 && nextIdx < arenaCastRoster.length) {
                     arenaOpenCastCardPopup(nextIdx);
