@@ -404,11 +404,12 @@
         }
 
         @media (max-width: 767.98px) {
+            /* Phones: one modest gap under each stage (it used to be two stacked 7.5rem paddings = 240px of empty space). */
             body {
-                padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
+                padding-bottom: 0;
             }
             .studio-page {
-                padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px)) !important;
+                padding-bottom: calc(2.5rem + env(safe-area-inset-bottom, 0px)) !important;
             }
             #clubLandingGate {
                 height: 100dvh !important;
@@ -1364,7 +1365,7 @@
                                 </div>
                             </div>
                         </div>
-                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-22 queue-wrap-focus</p>
+                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-22 mobile-bottom-gap</p>
                     </div>
                 </div>
 
@@ -3273,11 +3274,8 @@
                            <button id="arResyncBtn" type="button" onclick="arResyncFromShaper()" title="Rebuild these characters from the Shaped Script in Stage 3" class="px-2.5 py-1 rounded-lg bg-cyan-950/65 hover:bg-cyan-900 text-cyan-200 border border-cyan-400/45 text-[10px] font-mono font-bold transition flex items-center gap-1.5 cursor-pointer">
                                <i class="fa-solid fa-rotate"></i> Resync
                            </button>
-                           <button id="arAddEveryoneBtn" onclick="arAddEveryoneRole()" title="Add EVERYONE role to the wheel" class="hidden px-2.5 py-1 rounded-lg bg-studio-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 text-[10px] font-mono font-bold transition flex items-center gap-1.5 cursor-pointer">
-                               <i class="fa-solid fa-users"></i> Add Everyone
-                           </button>
-                           <button onclick="arAddNarratorRole()" title="Add NARRATOR role to the wheel" class="px-2.5 py-1 rounded-lg bg-studio-800 hover:bg-slate-700 text-purple-300 border border-purple-500/40 text-[10px] font-mono font-bold transition flex items-center gap-1.5 cursor-pointer">
-                               <i class="fa-solid fa-book-open"></i> Add Narrator
+                           <button id="arAddNarratorBtn" onclick="arToggleNarratorRole()" title="Add NARRATOR role to the wheel" class="px-2.5 py-1 rounded-lg bg-studio-800 hover:bg-slate-700 text-purple-300 border border-purple-500/40 text-[10px] font-mono font-bold transition flex items-center gap-1.5 cursor-pointer">
+                               <i class="fa-solid fa-book-open"></i> <span id="arAddNarratorLabel">Add Narrator</span>
                            </button>
                        </div>
                    </div>
@@ -5121,6 +5119,7 @@
             sgShaperBackup: 'artieb_suite_sg_shaper_backup_v1',
             rawScript: 'artieb_suite_raw_script_v1',
             shapedScript: 'artieb_suite_shaped_script_v1',
+            lineEdits: 'artieb_suite_line_edits_v1',
             actorMap: 'artieb_suite_actor_map_v1',
             arRoles: 'artieb_suite_ar_roles_v1',
             arQueue: 'artieb_suite_ar_queue_v1',
@@ -11344,7 +11343,7 @@ THE END`;
             }
             // 8. EVERYONE used
             if (roleSet.has('EVERYONE') && (stats.get('EVERYONE')?.turns || 0) && !shaperCheckDismissed.has('everyone')) {
-                findings.push({ id: 'everyone', level: 'info', text: `EVERYONE has ${stats.get('EVERYONE').turns} line${stats.get('EVERYONE').turns === 1 ? '' : 's'}: the whole cast reads those together. Stage 4 has an Add Everyone button for it.`, actions: [fix('OK', 'dismiss', 'everyone')] });
+                findings.push({ id: 'everyone', level: 'info', text: `EVERYONE has ${stats.get('EVERYONE').turns} line${stats.get('EVERYONE').turns === 1 ? '' : 's'}: the whole cast reads those together, so it has no actor and stays off the Stage 4 wheel.`, actions: [fix('OK', 'dismiss', 'everyone')] });
             }
             const fmtLabel = mode === 'book_solo' ? 'Audiobook' : mode === 'book_cast' ? 'Full-Cast Story' : 'Script';
             return { title, fmtLabel, roles: roles.length, lines: totalTurns, sections, findings, hasText: Boolean(raw.trim() || out.trim()) };
@@ -11409,7 +11408,84 @@ THE END`;
             }
         }
 
+        // Line edits made in Stage 5 (dialogue or cue). The Script Shaper rebuilds its output from the Raw Script Notepad every time it runs,
+        // which used to throw those edits away, so each edit is remembered and laid back over the fresh output.
+        // Each entry: { char, orig, origCue, nth, dlg, cue } = who speaks, the line as the notepad shapes it, which repeat of that line (0 = first),
+        // and the text you changed it to. An entry whose original line is no longer in the output (the notepad was changed) is dropped.
+        let shaperLineEdits = [];
+        function shaperSaveLineEdits() {
+            clubStoreSet(SUITE_KEYS.lineEdits, JSON.stringify(shaperLineEdits));
+        }
+        function shaperLoadLineEdits() {
+            try {
+                const arr = JSON.parse(localStorage.getItem(SUITE_KEYS.lineEdits) || '[]');
+                shaperLineEdits = Array.isArray(arr) ? arr.filter(e => e && typeof e.char === 'string' && typeof e.orig === 'string' && typeof e.dlg === 'string').slice(0, 2000) : [];
+            } catch (e) { shaperLineEdits = []; }
+        }
+        function shaperLineEditNorm(t) { return String(t || '').replace(/\s+/g, ' ').trim(); }
+        function shaperLineEditRegex(e) {
+            const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const header = esc(e.char) + '(?:[ \\t]*\\([^\\n]*\\))?[ \\t]*';
+            const cueLine = '(?:(?:\\([^\\n]*\\)|\\[[^\\n]*\\])[ \\t]*\\n)*';
+            const body = String(e.orig).trim().split(/\s+/).map(esc).join('\\s+');
+            return new RegExp('(^|\\n)(' + header + ')\\n' + cueLine + body + '(?=[ \\t]*(?:\\n|$))', 'g');
+        }
+        // Remember a Stage 5 edit of line `bIdx`. origCue / origDlg are the values from before the edit.
+        function shaperRecordLineEdit(bIdx, origCue, origDlg) {
+            const blk = arenaBlocks[bIdx];
+            if (!blk || blk.type !== 'turn') return;
+            const norm = shaperLineEditNorm;
+            const used = new Set();
+            // How many earlier lines by the same speaker read the same in the notepad's own shaping (an already-edited line counts as its original).
+            let nth = 0;
+            for (let j = 0; j < bIdx; j++) {
+                const b = arenaBlocks[j];
+                if (!b || b.type !== 'turn' || b.charName !== blk.charName) continue;
+                const hit = shaperLineEdits.findIndex((e, k) => !used.has(k) && e.char === b.charName && norm(e.dlg) === norm(b.dialogue));
+                if (hit !== -1) { used.add(hit); if (norm(shaperLineEdits[hit].orig) === norm(origDlg)) nth++; }
+                else if (norm(b.dialogue) === norm(origDlg)) nth++;
+            }
+            const prior = shaperLineEdits.findIndex((e, k) => !used.has(k) && e.char === blk.charName && norm(e.dlg) === norm(origDlg) && e.nth === nth);
+            let entry;
+            if (prior !== -1) { entry = shaperLineEdits[prior]; entry.dlg = blk.dialogue; entry.cue = blk.cue || ''; }
+            else { entry = { char: blk.charName, orig: origDlg, origCue: origCue || '', nth, dlg: blk.dialogue, cue: blk.cue || '' }; shaperLineEdits.push(entry); }
+            if (norm(entry.dlg) === norm(entry.orig) && (entry.cue || '') === (entry.origCue || '')) shaperLineEdits = shaperLineEdits.filter(e => e !== entry);
+            shaperSaveLineEdits();
+        }
+        function shaperReapplyLineEdits() {
+            const outEl = document.getElementById('shaperOutputArea');
+            if (!outEl || !shaperLineEdits.length) return;
+            const text = outEl.value;
+            if (!text.trim()) { shaperLineEdits = []; shaperSaveLineEdits(); return; }
+            const jobs = [];
+            const kept = [];
+            shaperLineEdits.forEach(e => {
+                let re;
+                try { re = shaperLineEditRegex(e); } catch (err) { return; }
+                let m, n = 0, found = null;
+                while ((m = re.exec(text)) !== null) { if (n === e.nth) { found = m; break; } n++; if (m[0].length === 0) re.lastIndex++; }
+                if (!found) return; // the notepad no longer has this line: drop the edit
+                kept.push(e);
+                jobs.push({ start: found.index + found[1].length, end: found.index + found[0].length, header: found[2], e });
+            });
+            // Apply from the end so earlier positions stay valid; two edits on one spot: the later one is dropped.
+            jobs.sort((a, b) => b.start - a.start);
+            let out = text, lastStart = Infinity;
+            jobs.forEach(j => {
+                if (j.end > lastStart) { const i = kept.indexOf(j.e); if (i !== -1) kept.splice(i, 1); return; }
+                const cue = j.e.cue ? (j.e.cue + '\n') : '';
+                out = out.slice(0, j.start) + j.header + '\n' + cue + String(j.e.dlg).trim() + out.slice(j.end);
+                lastStart = j.start;
+            });
+            if (kept.length !== shaperLineEdits.length) { shaperLineEdits = kept; shaperSaveLineEdits(); }
+            if (out !== text) { outEl.value = out; handleShaperOutputManualEdit(); }
+        }
         function runScriptShaper(showNotification = false) {
+            runScriptShaperCore(showNotification);
+            shaperReapplyLineEdits();
+        }
+
+        function runScriptShaperCore(showNotification = false) {
             const rawEl = document.getElementById('shaperRawInput');
             const outEl = document.getElementById('shaperOutputArea');
             if (!rawEl || !outEl) return;
@@ -13353,6 +13429,7 @@ THE END`;
             if (!rawEl) return;
             clubStoreSet(SUITE_KEYS.rawScript, rawEl.value);
             shaperRunFind(false);
+            arDeletedRoles = new Set(); // a changed script rebuilds the wheel from scratch
             runScriptShaper(false);
         }
 
@@ -13982,7 +14059,7 @@ THE END`;
                 lead: 'Spin for a character, pair it with an actor, and build your cast.',
                 items: [
                     ['purple', '1. Actor queue', 'Type actor handles separated by commas, or load a saved list with <span class="font-mono text-purple-200">Vault</span> and store one with <span class="font-mono text-purple-200">Save</span>. The shuffle icon mixes the order.'],
-                    ['cyan', '2. Characters', 'They arrive from Stage 03. Add your own with the name box and <span class="font-mono text-cyan-200">Add</span>, or use <span class="font-mono text-cyan-200">Add Narrator</span> / <span class="font-mono text-cyan-200">Add Everyone</span> (Everyone only shows when your script has that role).'],
+                    ['cyan', '2. Characters', 'They arrive from Stage 03. Add your own with the name box and <span class="font-mono text-cyan-200">Add</span>, or use <span class="font-mono text-cyan-200">Add Narrator</span>. The whole-cast role EVERYONE never goes on the wheel (it has no actor).'],
                     ['rose', '3. Spin', '<span class="font-mono text-rose-300">Spin Character Wheel</span> lands on a character. With <span class="font-mono text-emerald-200">Auto-Pair ON</span> the next queued actor is assigned and that character leaves the wheel. <span class="font-mono text-amber-200">Random Pull</span> picks a random queued actor instead of the first in line. <span class="font-mono text-slate-200">Spin: Quick / Normal / Long</span> sets how long the wheel turns. The wheel works from the keyboard too: Tab to it, then Enter or Space.'],
                     ['amber', 'By hand', 'Turn Auto-Pair off, type an actor into <span class="font-mono text-amber-200">Assign Actor</span> and press <span class="font-mono text-amber-200">Assign</span>. <span class="font-mono text-rose-300">Veto</span> rejects the result: if an actor was just paired, they go back to their place in the queue, the character goes back on the wheel, and the wheel spins again.'],
                     ['emerald', 'Undo', '<span class="font-mono text-emerald-200">Restore All</span> puts every character back on the wheel. <span class="font-mono text-emerald-200">Clear Cast</span> also removes all actor assignments. <span class="font-mono text-cyan-200">Undo</span> (or U) takes back the last pairing. Each row in the cast roster has <span class="font-mono text-cyan-200">Return to wheel</span> and a <span class="font-mono text-amber-200">Lock</span>: locked castings are left alone by Clear Cast, Restore All, Undo and Veto. <span class="font-mono text-slate-200">Clear Characters</span> needs a second click to confirm.'],
@@ -14867,6 +14944,8 @@ ${chunks[idx]}`;
         let arClearCharsPending = false;
         let arClearCharsTimer = null;
         let arIncludeNarrator = false;
+        // Characters the user deleted from the wheel one at a time. They stay in the script; the wheel just skips them until the script changes, Resync, or they are added back.
+        let arDeletedRoles = new Set();
         // Casting history for Undo and Veto, and the roles whose casting is locked (Clear Cast and Return to wheel leave those alone).
         let arPairLog = [];
         let arLockedRoles = new Set();
@@ -15584,17 +15663,26 @@ ${chunks[idx]}`;
             c.setAttribute('aria-busy', arSpinning ? 'true' : 'false');
         }
 
-        // "Add Everyone" is only offered when the script in the Raw Script Notepad has an EVERYONE character.
-        function arUpdateEveryoneButton() {
-            const btn = document.getElementById('arAddEveryoneBtn');
-            if (!btn) return;
-            btn.classList.toggle('hidden', !shaperScriptCharNames.has('EVERYONE'));
+        // Add Narrator flips to "Remove Narrator" once the Narrator is on the wheel.
+        function arUpdateNarratorButton() {
+            const AR_ROLE_BTN_ADD_NARRATOR = 'px-2.5 py-1 rounded-lg bg-studio-800 hover:bg-slate-700 text-purple-300 border border-purple-500/40 text-[10px] font-mono font-bold transition flex items-center gap-1.5 cursor-pointer';
+            const AR_ROLE_BTN_REMOVE = 'px-2.5 py-1 rounded-lg bg-rose-950/75 hover:bg-rose-900 text-rose-200 border border-rose-500/50 text-[10px] font-mono font-bold transition flex items-center gap-1.5 cursor-pointer';
+            const nb = document.getElementById('arAddNarratorBtn');
+            if (nb) {
+                const on = arRoles.some(r => r.isNarrator);
+                nb.className = on ? AR_ROLE_BTN_REMOVE : AR_ROLE_BTN_ADD_NARRATOR;
+                nb.title = on ? 'Remove NARRATOR from the wheel' : 'Add NARRATOR role to the wheel';
+                nb.setAttribute('aria-label', nb.title);
+                const l = document.getElementById('arAddNarratorLabel'); if (l) l.textContent = on ? 'Remove Narrator' : 'Add Narrator';
+            }
         }
 
         function arSyncRolesFromShaper() {
-            arUpdateEveryoneButton();
+            arUpdateNarratorButton();
             const existingMap = new Map(arRoles.map(r => [r.charName, r]));
-            const filteredChars = shaperDetectedChars.filter(c => !c.isNarrator || arIncludeNarrator);
+            const present = new Set(shaperDetectedChars.map(c => c.charName));
+            arDeletedRoles.forEach(n => { if (!present.has(n)) arDeletedRoles.delete(n); });
+            const filteredChars = shaperDetectedChars.filter(c => (!c.isNarrator || arIncludeNarrator) && !arDeletedRoles.has(c.charName) && !arenaNoActorRole(c.charName));
             const chosenPal = WHEEL_COLOR_PALETTES[palChoiceGet('ar')];
             arRoles = filteredChars.map((c, i) => {
                 const prev = existingMap.get(c.charName);
@@ -15953,13 +16041,15 @@ ${chunks[idx]}`;
             const prevRoles = arRoles.map(r => ({ ...r }));
             const prevDetected = shaperDetectedChars.slice();
             const prevNarr = arIncludeNarrator;
+            const prevDeleted = new Set(arDeletedRoles);
+            arDeletedRoles = new Set();
             runScriptShaper(false);
             arSyncRolesFromShaper();
             arDrawWheel(); arRenderRolesList(); arRenderAssignedCast();
             const n = arRoles.length;
             if (!n) { showToast('No characters found in the Script Shaper yet. Paste a script in Stage 3 first.', 'amber'); return; }
             showUndoToast(`Resynced with the Shaped Script: ${n} character${n === 1 ? '' : 's'} on the wheel.`, () => {
-                arRoles = prevRoles; shaperDetectedChars = prevDetected; arIncludeNarrator = prevNarr;
+                arRoles = prevRoles; shaperDetectedChars = prevDetected; arIncludeNarrator = prevNarr; arDeletedRoles = prevDeleted;
                 arDrawWheel(); arRenderRolesList(); arRenderAssignedCast();
             });
         }
@@ -16051,6 +16141,8 @@ ${chunks[idx]}`;
             const inp = document.getElementById('arNewRoleInput');
             if (!inp || !inp.value.trim()) return;
             const name = inp.value.trim().toUpperCase();
+            if (arenaNoActorRole(name)) { inp.value = ''; showToast('EVERYONE is the whole cast speaking together, so it has no actor and stays off the wheel.', 'amber'); return; }
+            arDeletedRoles.delete(name);
             if (!shaperDetectedChars.some(c => c.charName === name)) {
                 shaperDetectedChars.push({ charName: name, isNarrator: name.includes('NARRATOR'), description: 'Added character role.' });
             }
@@ -16061,18 +16153,56 @@ ${chunks[idx]}`;
             arRenderAssignedCast();
         }
 
-        function arAddEveryoneRole() {
-            if (!shaperDetectedChars.some(c => c.charName === 'EVERYONE')) {
-                shaperDetectedChars.push({ charName: 'EVERYONE', isNarrator: false, description: 'Full cast speaking together in unison.' });
+        function arToggleNarratorRole() {
+            const i = arRoles.findIndex(r => r.isNarrator);
+            if (i !== -1) arDeleteRole(i); else arAddNarratorRole();
+        }
+
+        // Take one character off the wheel (the script keeps them). A cast actor goes back to the front of the queue; Undo puts everything back.
+        function arDeleteRole(idx) {
+            const r = arRoles[idx];
+            if (!r) return;
+            if (arSpinning) { showToast('Wait for the spin to finish first.', 'amber'); return; }
+            const name = r.charName;
+            const actor = String(shaperActorAssignments[name] || '').trim();
+            if (actor && arLockedRoles.has(name)) { showToast(`${name} is locked. Unlock it first.`, 'amber'); return; }
+            const snap = {
+                role: { ...r }, narr: arIncludeNarrator, deleted: new Set(arDeletedRoles),
+                assignments: { ...shaperActorAssignments },
+                queue: document.getElementById('arQueueInput')?.value || ''
+            };
+            if (actor) {
+                const keepsOther = arRoles.some(o => o !== r && (shaperActorAssignments[o.charName] || '').trim().toLowerCase() === actor.toLowerCase());
+                delete shaperActorAssignments[name];
+                if (!keepsOther && !arQueueHas(actor)) arQueueInsertAt(actor, 0);
+                arPairLog = arPairLog.filter(e => e.charName !== name);
+                clubStoreSet(SUITE_KEYS.actorMap, JSON.stringify(shaperActorAssignments));
             }
+            if (r.isNarrator) arIncludeNarrator = false; else arDeletedRoles.add(name);
+            if (arLandedRole && arLandedRole.charName === name) arLandedRole = null;
+            if (actor) runScriptShaper(false);
             arSyncRolesFromShaper();
-            arDrawWheel();
-            arRenderRolesList();
-            arRenderAssignedCast();
+            arDrawWheel(); arRenderRolesList(); arRenderAssignedCast(); arUpdateUndoBtn();
+            const msg = `Removed ${name} from the wheel${actor ? `; ${actor} is back at the front of the queue` : ''}.`;
+            arAnnounce(msg); arLogAdd(msg);
+            showUndoToast(msg, () => {
+                arIncludeNarrator = snap.narr;
+                arDeletedRoles = snap.deleted;
+                shaperActorAssignments = { ...snap.assignments };
+                clubStoreSet(SUITE_KEYS.actorMap, JSON.stringify(shaperActorAssignments));
+                const inp = document.getElementById('arQueueInput');
+                if (inp && actor) { inp.value = snap.queue; arHandleQueueChange(); }
+                if (actor) runScriptShaper(false);
+                arSyncRolesFromShaper();
+                const back = arRoleByName(name);
+                if (back) { back.color = snap.role.color; back.active = snap.role.active; }
+                arDrawWheel(); arRenderRolesList(); arRenderAssignedCast(); arUpdateUndoBtn();
+            });
         }
 
         function arAddNarratorRole() {
             arIncludeNarrator = true;
+            arDeletedRoles.delete('NARRATOR');
             if (!shaperDetectedChars.some(c => c.charName === 'NARRATOR')) {
                 shaperDetectedChars.push({ charName: 'NARRATOR', isNarrator: true, description: 'Storyteller carrying setting and action beats.' });
             }
@@ -16098,6 +16228,7 @@ ${chunks[idx]}`;
             arClearCharsPending = false;
             if (label) label.textContent = 'Clear Characters';
             arIncludeNarrator = false;
+            arDeletedRoles = new Set();
             shaperDetectedChars = [];
             arRoles = [];
             arDrawWheel();
@@ -16128,6 +16259,7 @@ ${chunks[idx]}`;
             arUpdateCountCheck();
             const listEl = document.getElementById('arRolesList');
             if (!listEl) return;
+            arUpdateNarratorButton();
             listEl.innerHTML = arRoles.map((r, idx) => `
                 <div class="flex items-center justify-between gap-2 rounded-xl bg-studio-950 border border-slate-800 px-3 py-2">
                     <label class="flex items-center gap-2 min-w-0 flex-1 cursor-pointer">
@@ -16138,6 +16270,7 @@ ${chunks[idx]}`;
                         <i class="fa-solid fa-eye-dropper text-[9px] text-white drop-shadow"></i>
                         <input type="color" value="${r.color}" onchange="arSetRoleColor(${idx}, this.value)" aria-label="Inkwell color for ${escapeHtml(r.charName)}" class="opacity-0 absolute inset-0 w-full h-full cursor-pointer">
                     </label>
+                    <button type="button" onclick="arDeleteRole(${idx})" title="Remove ${escapeHtml(r.charName)} from the wheel" aria-label="Remove ${escapeHtml(r.charName)} from the wheel" class="w-6 h-6 rounded-lg bg-rose-950/75 hover:bg-rose-900 text-rose-200 border border-rose-500/50 shrink-0 cursor-pointer flex items-center justify-center transition"><i class="fa-solid fa-trash-can text-[9px]"></i></button>
                 </div>
             `).join('');
         }
@@ -16488,6 +16621,10 @@ ${chunks[idx]}`;
             else if (arenaCurrentPopupRosterIdx !== -1) arenaOpenCastCardPopup(arenaCurrentPopupRosterIdx, arenaCardReturnBlockIdx);
         }
 
+        // EVERYONE is the whole cast speaking together, so it never has an actor of its own.
+        function arenaNoActorRole(charName) {
+            return String(charName || '').trim().toUpperCase() === 'EVERYONE';
+        }
         function arenaUpdateActorName(charName, actorName) {
             shaperUpdateSingleActor(charName, actorName);
             arenaParseAndRender();
@@ -16669,8 +16806,10 @@ ${chunks[idx]}`;
                 }
             }
             const rawCue = cueInp ? cueInp.value.trim() : '';
+            const origCue = blk.cue || '', origDlg = blk.dialogue;
             blk.cue = rawCue ? (rawCue.startsWith('(') ? rawCue : `(${rawCue})`) : '';
             blk.dialogue = dlgInp.value.trim() || blk.dialogue;
+            shaperRecordLineEdit(bIdx, origCue, origDlg);
             const titleText = document.getElementById('arenaScriptTitleText')?.textContent.trim() || 'UNTITLED COLD READ';
             arenaRebuildShapedFromBlocks(titleText);
             runScriptShaper(false);
@@ -16695,8 +16834,10 @@ ${chunks[idx]}`;
                 }
             }
             const rawCue = cueInp ? cueInp.value.trim() : '';
+            const origCue = blk.cue || '', origDlg = blk.dialogue;
             blk.cue = rawCue ? (rawCue.startsWith('(') ? rawCue : `(${rawCue})`) : '';
             blk.dialogue = dlgInp.value.trim() || blk.dialogue;
+            shaperRecordLineEdit(bIdx, origCue, origDlg);
             const titleText = document.getElementById('arenaScriptTitleText')?.textContent.trim() || 'UNTITLED COLD READ';
             arenaRebuildShapedFromBlocks(titleText);
             runScriptShaper(false);
@@ -16809,6 +16950,7 @@ ${chunks[idx]}`;
             if (outEl) outEl.value = '';
             shaperActorAssignments = {};
             arIncludeNarrator = false;
+            arDeletedRoles = new Set();
             try {
                 localStorage.setItem(SUITE_KEYS.rawScript, '');
                 localStorage.setItem(SUITE_KEYS.shapedScript, '');
@@ -16902,7 +17044,7 @@ ${chunks[idx]}`;
                 const charName = String(rawName || '').trim().toUpperCase();
                 if (rosterMap.has(charName)) {
                     const existing = rosterMap.get(charName);
-                    if (actorHint && !existing.actorName) existing.actorName = actorHint.trim();
+                    if (actorHint && !existing.actorName && !arenaNoActorRole(charName)) existing.actorName = actorHint.trim();
                     if (descHint && !existing.desc) existing.desc = descHint.trim();
                     return existing;
                 }
@@ -16911,7 +17053,7 @@ ${chunks[idx]}`;
                 const hex = arenaCharColors[charName] || (isNarrator ? '#c084fc' : ARENA_PREDETERMINED_COLORS[colorIdx].hex);
                 const roleObj = {
                     charName,
-                    actorName: (shaperActorAssignments[charName] || actorHint || '').trim(),
+                    actorName: arenaNoActorRole(charName) ? '' : (shaperActorAssignments[charName] || actorHint || '').trim(),
                     desc: (descHint || (isNarrator ? 'Storyteller carrying setting, action, and pacing beats.' : 'Cold-read character role.')).trim(),
                     isNarrator,
                     hex
@@ -16928,7 +17070,7 @@ ${chunks[idx]}`;
                     blocks.push({
                         type: 'turn',
                         charName: currentTurn.charName,
-                        actorName: currentTurn.actorName,
+                        actorName: arenaNoActorRole(currentTurn.charName) ? '' : currentTurn.actorName,
                         cue: currentTurn.cue,
                         dialogue,
                         isNarrator: currentTurn.isNarrator,
@@ -16951,7 +17093,8 @@ ${chunks[idx]}`;
                     continue;
                 }
 
-                if (/^THE END\.?$/i.test(trimmed)) {
+                // "THE END" ends the script only on a line of its own. A spoken line that happens to read "The end." stays dialogue.
+                if (/^THE END\.?$/i.test(trimmed) && (!currentTurn || (currentTurn.dialogueLines.length > 0 && trimmed === trimmed.toUpperCase()))) {
                     flushTurn();
                     inBody = true;
                     blocks.push({ type: 'end', label: 'THE END' });
@@ -17154,7 +17297,7 @@ ${chunks[idx]}`;
                                     <span class="text-xs sm:text-base font-mono text-slate-400 font-bold">#${role.num}</span>
                                     <span style="color: ${hex};" class="font-display font-extrabold text-lg sm:text-2xl md:text-3xl uppercase tracking-wide truncate">${escapeHtml(role.charName)}</span>
                                 </div>
-                                <div onclick="event.stopPropagation(); arenaStopAutoScroll();" class="mt-2 w-full flex items-center gap-2 bg-studio-950 border-2 ${role.actorName ? 'border-emerald-500/60' : 'border-slate-700'} focus-within:border-cyan-400 rounded-xl px-3 py-1.5 sm:px-3.5 sm:py-2 shadow-inner">
+                                <div onclick="event.stopPropagation(); arenaStopAutoScroll();" class="${arenaNoActorRole(role.charName) ? 'hidden ' : ''}mt-2 w-full flex items-center gap-2 bg-studio-950 border-2 ${role.actorName ? 'border-emerald-500/60' : 'border-slate-700'} focus-within:border-cyan-400 rounded-xl px-3 py-1.5 sm:px-3.5 sm:py-2 shadow-inner">
                                     <i class="fa-solid fa-user-pen text-xs sm:text-base ${role.actorName ? 'text-emerald-400' : 'text-slate-500'} shrink-0"></i>
                                     <input type="text"
                                         value="${escapeHtml(role.actorName)}"
@@ -17337,7 +17480,7 @@ ${chunks[idx]}`;
                     const primaryCharForBook = String(block.charName || '').split(/\s*\/\s*/)[0].trim();
                     const safeBookCharJs = escapeHtml(primaryCharForBook.replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
                     const resolvedActorName = (block.actorName || shaperActorAssignments[primaryCharForBook] || '').trim();
-                    const bookActorBadgeHtml = resolvedActorName
+                    const bookActorBadgeHtml = arenaNoActorRole(primaryCharForBook) ? '' : resolvedActorName
                         ? `<button id="arenaBookActorBadge-${bIdx}" type="button" onclick="arenaStartEditingBookActor(event, ${bIdx})" title="Click to edit assigned actor" class="inline-flex items-center font-mono font-extrabold text-white bg-studio-950/90 hover:bg-slate-800 border border-slate-600 hover:border-emerald-400/70 px-2 py-0.5 rounded-lg mr-2 align-baseline transition cursor-pointer">(${escapeHtml(resolvedActorName)})</button>`
                         : `<button id="arenaBookActorBadge-${bIdx}" type="button" onclick="arenaStartEditingBookActor(event, ${bIdx})" title="Click to assign an actor" class="aud-hide opacity-70 group-hover:opacity-100 inline-flex items-center px-2 py-0.5 rounded-lg bg-studio-950/75 hover:bg-slate-800 border border-dashed border-slate-700 hover:border-emerald-400/60 font-mono text-xs text-slate-400 hover:text-emerald-200 mr-2 align-baseline transition cursor-pointer">+ Actor</button>`;
                     const bookActorEditorHtml = `
@@ -17397,7 +17540,7 @@ ${chunks[idx]}`;
                     const hex = block.hex || '#22d3ee';
                     const primaryCharForInline = String(block.charName || '').split(/\s*\/\s*/)[0].trim();
                     const safePrimaryCharJs = escapeHtml(primaryCharForInline.replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
-                    const actorTag = block.actorName
+                    const actorTag = arenaNoActorRole(block.charName) ? '' : block.actorName
                         ? `<button type="button" onclick="arenaStartEditingTurn(event, ${bIdx}); const aInp = document.getElementById('arenaTurnActorInput-${bIdx}'); if(aInp){ aInp.focus(); aInp.select(); }" title="Click to edit assigned actor" class="teleprompter-actor-name font-mono font-extrabold text-white bg-studio-950/90 hover:bg-slate-800 border border-slate-600 hover:border-emerald-400/70 px-3 py-0.5 rounded-xl transition cursor-pointer">(${escapeHtml(block.actorName)})</button>`
                         : `<button type="button" onclick="arenaStartEditingTurn(event, ${bIdx}); const aInp = document.getElementById('arenaTurnActorInput-${bIdx}'); if(aInp){ aInp.focus(); aInp.select(); }" title="Click to assign an actor" class="aud-hide opacity-65 group-hover:opacity-100 px-2.5 py-0.5 rounded-xl bg-studio-950/75 hover:bg-slate-800 border border-dashed border-slate-700 hover:border-emerald-400/60 font-mono text-xs text-slate-400 hover:text-emerald-200 transition cursor-pointer">+ Actor</button>`;
                     const cueHtml = block.cue
@@ -17466,7 +17609,7 @@ ${chunks[idx]}`;
                             </div>
                             <div id="arenaTurnEditor-${bIdx}" onclick="event.stopPropagation()" class="hidden space-y-3 pt-1 cursor-default">
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    <div>
+                                    <div class="${arenaNoActorRole(block.charName) ? 'hidden' : ''}">
                                         <label class="block text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-1">Actor Assigned</label>
                                         <input id="arenaTurnActorInput-${bIdx}"
                                             type="text"
@@ -17599,7 +17742,7 @@ ${chunks[idx]}`;
                 : '';
             // Pops the Director's Megaphone message up for everyone, asking this actor if they want their first line.
             const askActorLabel = role.actorName ? `Ask ${role.actorName}` : 'Ask for first line';
-            const askFirstLineBtnHtml = firstTurnBlockIdx !== -1
+            const askFirstLineBtnHtml = (firstTurnBlockIdx !== -1 && !arenaNoActorRole(role.charName))
                 ? `<button type="button" id="arenaPopupAskBtn" onclick="arenaAskActorFirstLine(${rosterIdx})" title="${escapeHtml(role.actorName ? `Pop up a message asking ${role.actorName} if they would like their first line` : `Pop up a message asking who would like ${role.charName}'s first line`)}" aria-label="${escapeHtml(role.actorName ? `Ask ${role.actorName} if they would like their first line` : `Ask who would like ${role.charName}'s first line`)}" class="${headerActionBtnClasses} text-rose-300 border-rose-500/60 shadow-inner max-w-full"><i class="fa-solid fa-bullhorn"></i> <span id="arenaPopupAskLabel" class="truncate max-w-[10rem] sm:max-w-[14rem]">${escapeHtml(askActorLabel)}</span></button><button type="button" onclick="arenaOpenPresetEditor(true)" title="Choose the sound that plays with Ask" aria-label="Choose the sound that plays with Ask for first line" class="${headerActionBtnClasses} text-rose-300 border-rose-500/60 shadow-inner"><i class="fa-solid fa-music"></i></button>`
                 : '';
 
@@ -17611,7 +17754,7 @@ ${chunks[idx]}`;
                                 <span style="color:${hex};" class="font-display font-extrabold ${titleSize} uppercase tracking-wider block leading-tight break-words">${escapeHtml(role.charName)}</span>
                                 <span class="text-[11px] font-mono text-slate-400 uppercase">${role.isNarrator ? 'Narrator Role' : 'Cast Character'}</span>
                             </div>
-                            <div class="${actorBoxClasses} ${role.actorName ? 'border-emerald-500/50' : 'border-slate-700'} focus-within:border-cyan-400">
+                            <div class="${arenaNoActorRole(role.charName) ? 'hidden ' : ''}${actorBoxClasses} ${role.actorName ? 'border-emerald-500/50' : 'border-slate-700'} focus-within:border-cyan-400">
                                 <i class="fa-solid fa-user-pen ${isCompact ? 'text-sm' : 'text-base sm:text-xl'} ${role.actorName ? 'text-emerald-400' : 'text-slate-400'} shrink-0"></i>
                                 <input type="text" id="arenaPopupCharActorInput"
                                     value="${escapeHtml(role.actorName)}"
@@ -17785,7 +17928,7 @@ ${chunks[idx]}`;
                 ? 'text-lg sm:text-2xl'
                 : (arenaPopupSize === 'compact' ? 'text-sm sm:text-base' : 'text-base sm:text-xl');
 
-            const actorBadgeHtml = block.actorName
+            const actorBadgeHtml = arenaNoActorRole(block.charName) ? '' : block.actorName
                 ? `<button type="button" onclick="document.getElementById('arenaPopupTurnReadView').classList.add('hidden'); document.getElementById('arenaPopupTurnEditView').classList.remove('hidden'); const aInp = document.getElementById('arenaPopupActorInput'); if(aInp){ aInp.focus(); aInp.select(); }" title="Click to edit assigned actor" class="px-3.5 py-1 rounded-xl bg-studio-950 hover:bg-slate-800 border border-slate-600 hover:border-emerald-400/70 font-mono font-extrabold text-base sm:text-xl text-white transition cursor-pointer">(${escapeHtml(block.actorName)})</button>`
                 : `<button type="button" onclick="document.getElementById('arenaPopupTurnReadView').classList.add('hidden'); document.getElementById('arenaPopupTurnEditView').classList.remove('hidden'); const aInp = document.getElementById('arenaPopupActorInput'); if(aInp){ aInp.focus(); aInp.select(); }" title="Click to assign an actor" class="px-3 py-1 rounded-xl bg-studio-950/70 hover:bg-slate-800 border border-dashed border-slate-700 hover:border-emerald-400/60 font-mono text-xs sm:text-sm text-slate-400 hover:text-emerald-200 transition cursor-pointer">+ Assign Actor</button>`;
 
@@ -17845,7 +17988,7 @@ ${chunks[idx]}`;
                     </div>
                     <div id="arenaPopupTurnEditView" class="hidden space-y-4">
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div>
+                            <div class="${arenaNoActorRole(block.charName) ? 'hidden' : ''}">
                                 <label class="block text-xs font-mono uppercase tracking-wider text-slate-400 mb-1.5">Actor Name</label>
                                 <input id="arenaPopupActorInput" type="text" value="${escapeHtml(block.actorName || '')}" placeholder="Assign actor..." class="w-full bg-studio-950 border border-slate-700 focus:border-emerald-400 rounded-xl px-3.5 py-2 text-sm font-mono text-white focus:outline-none">
                             </div>
@@ -37773,6 +37916,7 @@ ${shape}`;
                 }
                 sgUpdateConnectionUI();
 
+                shaperLoadLineEdits();
                 const savedActors = JSON.parse(localStorage.getItem(SUITE_KEYS.actorMap) || 'null');
                 if (savedActors && typeof savedActors === 'object') shaperActorAssignments = savedActors;
                 arLoadLocks();
