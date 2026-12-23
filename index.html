@@ -676,6 +676,16 @@
         #arenaMyRoleSelect optgroup, #arenaTbMyRoleSelect optgroup, .arena-optgroup { background-color: #080b13; color: #facc15; font-style: normal; font-weight: 800; }
         #arenaMyRoleSelect option, .arena-optgroup option { background-color: #080b13; color: #ffffff; font-weight: 500; }
         @media (max-width: 640px) { #arQueueChips button { width: 1.75rem; height: 1.75rem; } }
+        /* Phone layout for the First Line pop-up header: Back button and Size/Close share the first row, and the label gets its own full-width row so it never wraps one word per line. */
+        @media (max-width: 639px) {
+            #arenaPopupCard .ap-head { flex-wrap: wrap; row-gap: 0.5rem; column-gap: 0.5rem; padding: 0.75rem 1rem; }
+            #arenaPopupMeta.ap-fl { display: contents; }
+            #arenaPopupMeta.ap-fl .ap-fl-label { order: 3; flex: 1 1 100%; min-width: 0; font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; align-items: flex-start; }
+            #arenaPopupMeta.ap-fl .ap-fl-label i { margin-top: 0.15em; }
+            #arenaPopupMeta.ap-fl #arenaBackToCharBtn { order: 1; margin-right: 0; white-space: nowrap; padding: 0.4rem 0.65rem; font-size: 11px; }
+            #arenaPopupCard .ap-head-actions { order: 2; margin-left: auto; }
+            #arenaPopupMeta.ap-fl:not(.ap-has-back) .ap-fl-label { order: 1; flex: 1 1 0; font-size: 11px; }
+        }
         /* Stage 4 cast roster: roomier tap targets for the lock / return buttons on phones */
         @media (max-width: 640px) { #arAssignedCastList button { width: 2.25rem; height: 2.25rem; } }
         @keyframes banner-pop {
@@ -1371,7 +1381,7 @@
                                 </div>
                             </div>
                         </div>
-                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-23 guides-refresh</p>
+                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-23 rec-when-hidden</p>
                     </div>
                 </div>
 
@@ -2524,7 +2534,7 @@
                 <div class="flex items-center gap-3">
                     <i class="fa-solid fa-pen-to-square text-cyan-400 text-lg"></i>
                     <div>
-                        <div class="flex flex-wrap items-center gap-2"><h2 class="font-display text-lg font-bold text-white">Wedge Editor &amp; Pool Manager</h2><button type="button" id="stageGuideBtn-wedges" data-stage-guide-btn="wedges" onclick="stageGuideToggle('wedges', event)" aria-expanded="false" aria-controls="stageGuidePopover" title="How to use the Wedge Editor" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-studio-950/90 hover:bg-slate-800 border border-cyan-400/50 hover:border-cyan-300 text-[10px] font-mono font-bold text-cyan-300 transition cursor-pointer"><i class="fa-solid fa-circle-info"></i><span>Guide</span></button></div>
+                        <div class="flex flex-wrap items-center gap-2 mb-2.5 sm:mb-0"><h2 class="font-display text-lg font-bold text-white">Wedge Editor &amp; Pool Manager</h2><button type="button" id="stageGuideBtn-wedges" data-stage-guide-btn="wedges" onclick="stageGuideToggle('wedges', event)" aria-expanded="false" aria-controls="stageGuidePopover" title="How to use the Wedge Editor" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-studio-950/90 hover:bg-slate-800 border border-cyan-400/50 hover:border-cyan-300 text-[10px] font-mono font-bold text-cyan-300 transition cursor-pointer"><i class="fa-solid fa-circle-info"></i><span>Guide</span></button></div>
                         <p class="text-xs text-slate-400">
                             Edit individual wedges inline or use Bulk Edit.
                         </p>
@@ -3349,6 +3359,7 @@
                     </div>
                     <!-- Desktop: tuck the controls away and keep just this row (Director's Megaphone included) -->
                     <div class="hidden md:inline-flex ml-auto items-center gap-2 shrink-0">
+                        <span id="arenaTbDeskRecSlot" class="inline-flex items-center"></span>
                         <span id="arenaTbDeskExtras" class="items-center gap-2">
                             <button type="button" id="arenaTbDeskSticky" onclick="arenaToggleStickyButtons()" title="Toggle Bottom-Right Sticky Buttons On/Off" class="inline-flex px-3 py-1.5 rounded-xl bg-cyan-950/75 hover:bg-cyan-900 text-cyan-200 border border-cyan-400/50 text-xs font-bold transition items-center gap-1.5 cursor-pointer">
                                 <i id="arenaTbDeskStickyIcon" class="fa-solid fa-eye"></i><span id="arenaTbDeskStickyLabel">Sticky: ON</span>
@@ -3456,6 +3467,7 @@
                     </label>
                     <!-- Count-in: show 3, 2, 1 before the script starts to scroll -->
                         <button type="button" id="arenaTbCountBtn" onclick="arenaToggleCountIn()" aria-pressed="false" aria-label="Count-in before scrolling" title="Count-in: show 3, 2, 1 before the script starts to scroll" class="arena-toggle-btn px-2.5 sm:px-3 py-1.5 rounded-xl bg-studio-900 hover:bg-slate-800 text-yellow-200 border border-slate-700 text-[11px] font-mono font-bold transition cursor-pointer">3&middot;2&middot;1</button>
+                    <span id="arenaRecordHome" class="hidden" aria-hidden="true"></span>
                     <div id="arenaRecordWrapper" class="inline-flex items-center bg-studio-900 border border-rose-500/65 rounded-xl overflow-hidden transition-colors">
                         <button id="arenaRecordBtn" type="button" onclick="arenaToggleWavRecording()" title="Record Live Read & Save as .WAV" class="px-2.5 sm:px-3 py-1.5 bg-rose-950/80 hover:bg-rose-900 text-rose-200 text-xs font-mono font-bold uppercase tracking-wider transition flex items-center gap-1.5 cursor-pointer">
                             <span id="arenaRecordDot" class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>
@@ -5019,9 +5031,9 @@
     <!-- ================= ARENA POPUP MODAL (CHARACTER/ACTOR CARDS & SCRIPT LINES) ================= -->
     <div id="arenaPopupModal" onclick="if(event.target.id==='arenaPopupModal') arenaClosePopup()" class="fixed inset-0 z-50 hidden items-start sm:items-center justify-center bg-black/85 backdrop-blur-md overflow-y-auto pt-4 px-4 pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] sm:p-8">
         <div id="arenaPopupCard" class="w-full max-w-4xl rounded-3xl bg-studio-900 border-2 shadow-2xl overflow-hidden flex flex-col max-h-[85dvh] sm:max-h-[90vh] my-auto">
-            <div class="bg-studio-800/95 px-6 py-4 border-b border-slate-700/80 flex justify-between items-center shrink-0">
+            <div class="ap-head bg-studio-800/95 px-6 py-4 border-b border-slate-700/80 flex justify-between items-center shrink-0">
                 <div id="arenaPopupMeta" class="flex gap-2 items-center text-sm sm:text-lg font-mono font-bold text-slate-300"></div>
-                <div class="flex items-center gap-2">
+                <div class="ap-head-actions flex items-center gap-2">
                     <button onclick="arenaToggleCastSize()" title="Cycle Pop-Up Size (Cozy / Roomy / Spacious)" class="px-2.5 py-1.5 rounded-lg bg-studio-950 hover:bg-slate-800 text-slate-200 border border-slate-700 text-xs font-mono font-bold transition flex items-center gap-1.5 cursor-pointer">
                         <i id="arenaModalCastSizeIcon" class="fa-solid fa-maximize"></i>
                         <span id="arenaModalCastSizeLabel">Roomy</span>
@@ -14323,7 +14335,7 @@ THE END`;
                 title: 'Using Stage 05: Live Script Arena', color: 'emerald',
                 lead: 'Your teleprompter for the live cold read.',
                 items: [
-                    ['emerald', 'Read', '<span class="font-mono text-emerald-200">Scroll</span> (or Space) auto-scrolls; pick a speed in the menu or press + / -. <span class="font-mono text-slate-200">A-</span> / <span class="font-mono text-slate-200">A+</span> change text size, T jumps to the top. Scrolling by hand (wheel, touch, arrow keys) pauses auto-scroll and shows a Resume button. On a phone, <span class="font-mono text-slate-200">Hide</span> folds the controls into one thin strip. <span class="font-mono text-cyan-200">Book</span> switches to the e-reader layout and the chapter menu jumps around.'],
+                    ['emerald', 'Read', '<span class="font-mono text-emerald-200">Scroll</span> (or Space) auto-scrolls; pick a speed in the menu or press + / -. <span class="font-mono text-slate-200">A-</span> / <span class="font-mono text-slate-200">A+</span> change text size, T jumps to the top. Scrolling by hand (wheel, touch, arrow keys) pauses auto-scroll and shows a Resume button. On a phone, <span class="font-mono text-slate-200">Hide</span> folds the controls into one thin strip. On a computer, <span class="font-mono text-slate-200">Hide controls</span> tucks the toolbar away but keeps Direction, <span class="font-mono text-rose-300">Rec</span>, Sticky and Top in view. <span class="font-mono text-cyan-200">Book</span> switches to the e-reader layout and the chapter menu jumps around.'],
                     ['cyan', 'Your place', '<span class="font-mono text-cyan-200">Start script</span> jumps past the cast to the first line. <span class="font-mono text-cyan-200">Hide cast</span> folds the cast cards into small chips. <span class="font-mono text-cyan-200">Reading line</span> adds a marker that shows where you are (line n of N). Leave and come back and it offers to resume where you stopped.'],
                     ['amber', 'Your lines', 'Pick a role or an actor under <span class="font-mono text-amber-200">Reading as</span>: their lines are outlined and marked YOU, the rest fade. <span class="font-mono text-amber-200">Prev</span> / <span class="font-mono text-amber-200">Next</span> jump between your lines.'],
                     ['emerald', 'Pace', '<span class="font-mono text-emerald-200">Pace</span> shows how many words a minute the current speed reads (and the time left). Type a pace to set the speed to match. <span class="font-mono text-emerald-200">+</span> / <span class="font-mono text-emerald-200">-</span> now move in small steps. <span class="font-mono text-emerald-200">3&middot;2&middot;1</span> adds a three-second count-in before Scroll starts; press Scroll or Space to cancel it.'],
@@ -18204,8 +18216,10 @@ ${chunks[idx]}`;
                 ? `<button type="button" id="arenaBackToCharBtn" onclick="arenaOpenCardFromFirstLine(${arenaPopupSourceRosterIdx})" style="border-color:${hex}77; color:${hex};" class="mr-2 px-3 py-1.5 rounded-xl bg-studio-950 hover:bg-slate-800 border font-display font-bold text-xs uppercase tracking-wider transition inline-flex items-center gap-1.5 cursor-pointer shadow-inner"><i class="fa-solid fa-arrow-left"></i> <span>Back to Character</span></button>`
                 : '';
             if (meta) {
+                meta.classList.toggle('ap-fl', Boolean(arenaPopupFirstLineOnly));
+                meta.classList.toggle('ap-has-back', Boolean(arenaPopupFirstLineOnly && backToCharHeaderBtnHtml));
                 meta.innerHTML = arenaPopupFirstLineOnly
-                    ? `${backToCharHeaderBtnHtml}<i class="fa-solid fa-microphone-lines" style="color:${hex};"></i> <span>${charLines.length > 1 && charPos > 0 ? `LINE ${charPos + 1} OF ${charLines.length}` : 'FIRST LINE PREVIEW'} • ${escapeHtml(block.charName)}${charLines.length > 1 && charPos === 0 ? ` (1 OF ${charLines.length})` : ''}</span>`
+                    ? `${backToCharHeaderBtnHtml}<span class="ap-fl-label inline-flex items-center gap-2"><i class="fa-solid fa-microphone-lines" style="color:${hex};"></i> <span>${charLines.length > 1 && charPos > 0 ? `LINE ${charPos + 1} OF ${charLines.length}` : 'FIRST LINE PREVIEW'} • ${escapeHtml(block.charName)}${charLines.length > 1 && charPos === 0 ? ` (1 OF ${charLines.length})` : ''}</span></span>`
                     : `<i class="fa-solid fa-quote-left" style="color:${hex};"></i> <span>LINE ${turnPos + 1} OF ${arenaTurnIndices.length}</span>${arenaPopupMineTag(block)}`;
             }
 
@@ -18752,6 +18766,20 @@ ${chunks[idx]}`;
 
         // Desktop: "Hide controls" tucks everything but the Director's Megaphone row away so the script gets more room.
         let arenaTbDeskHidden = false;
+        // With the controls hidden on a computer, the Record control moves up beside Hide / Show controls so you can still record. It goes back to the toolbar otherwise.
+        let arenaRecordMoveBound = false;
+        function arenaPlaceRecordControl() {
+            const wrap = document.getElementById('arenaRecordWrapper');
+            const slot = document.getElementById('arenaTbDeskRecSlot');
+            const home = document.getElementById('arenaRecordHome');
+            if (!wrap || !slot || !home || !home.parentNode) return;
+            const wide = window.matchMedia ? window.matchMedia('(min-width: 768px)').matches : true;
+            if (arenaTbDeskHidden && wide) {
+                if (wrap.parentNode !== slot) slot.appendChild(wrap);
+            } else if (wrap.parentNode !== home.parentNode) {
+                home.parentNode.insertBefore(wrap, home.nextSibling);
+            }
+        }
         function arenaApplyDeskControls(hidden, persist) {
             arenaTbDeskHidden = Boolean(hidden);
             const tb = document.getElementById('arenaStickyToolbar');
@@ -18767,6 +18795,7 @@ ${chunks[idx]}`;
             const prevAnchoring = root.style.overflowAnchor;
             root.style.overflowAnchor = 'none';
             tb.classList.toggle('tb-desk-hidden', arenaTbDeskHidden);
+            arenaPlaceRecordControl();
             const btn = document.getElementById('arenaTbDeskBtn');
             if (btn) {
                 btn.setAttribute('aria-expanded', arenaTbDeskHidden ? 'false' : 'true');
@@ -18796,6 +18825,11 @@ ${chunks[idx]}`;
             let on = false;
             try { on = localStorage.getItem(SUITE_KEYS.arenaTbDeskHidden) === '1'; } catch (e) { on = false; }
             arenaApplyDeskControls(on, false);
+            if (!arenaRecordMoveBound && window.matchMedia) {
+                arenaRecordMoveBound = true;
+                const mq = window.matchMedia('(min-width: 768px)');
+                if (mq.addEventListener) mq.addEventListener('change', arenaPlaceRecordControl);
+            }
         }
         function arenaLoadToolbarCollapse() {
             let on = false;
