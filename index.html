@@ -1365,7 +1365,7 @@
                                 </div>
                             </div>
                         </div>
-                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-22 poetry-mode</p>
+                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-23 act-subtitles</p>
                     </div>
                 </div>
 
@@ -12025,6 +12025,24 @@ THE END`;
             let pass1TakeLineCount = 0;
             let pass1InBody = false;
 
+            // A short line under "ACT ONE" ("THE NIGHT SANTA GOT CANCELLED") is the act's subtitle, not a character. It is merged into the act
+            // header, and this index marks the raw line to skip once that has happened.
+            let actSubtitleSkipIdx = -1;
+            const shaperLineIsSubtitle = (text, idx) => {
+                const t = String(text || '').trim();
+                if (!t || t.split(/\s+/).length > 12 || t.length > 90) return false;
+                if (/[.!?,;:…]$/.test(t) || /^[\(\[]/.test(t) || /["“”]/.test(t)) return false;
+                if (actRegex.test(t) || endActRegex.test(t) || castHeaderRegex.test(t) || numberedCastRegex.test(t) || sceneHeaderRegex.test(t) || sluglineRegex.test(t) || transitionRegex.test(t) || screenplayMetaRegex.test(t)) return false;
+                if (/^(?:THE\s+)?END\.?$/i.test(t) || inlineColonDialogueRegex.test(t)) return false;
+                const key = normalizeCanonicalCharKey(stripScreenplayExtension(t.replace(/:$/, '')));
+                if (knownCharacters.has(key) || pass1DiscoveredCast.has(key) || ignoreRoles.has(key) || key.includes('NARRATOR')) return false;
+                if (castEntries.some(c => c.charName === key)) return false;
+                // a speaker name has its lines right under it; a subtitle is followed by a blank line (or nothing)
+                const after = rawLines[idx + 1];
+                return after == null || !String(after).trim();
+            };
+            let pass1SubtitleSkipIdx = -1;
+
             for (let p1 = 0; p1 < rawLines.length; p1++) {
                 const p1Raw = String(rawLines[p1] || '');
                 if (p1Raw.trim().match(/^[\p{Lu}\p{Lo}\p{N}][\p{Lu}\p{Lo}\p{M}\p{N}\s.'’\/\\-]{1,36}(?:\s*\([^)]+\))?(?:\t|\s{4,})\S+/u)) {
@@ -12033,9 +12051,17 @@ THE END`;
                 if (p1 === titleSubtitleLineIdx) continue;
                 const p1Clean = shaperCleanLine(rawLines[p1], stripMarkdown, !keepSfxAsNarrator);
                 if (!p1Clean) continue;
+                if (p1 === pass1SubtitleSkipIdx) continue;
 
                 if (actRegex.test(p1Clean) || endActRegex.test(p1Clean) || sceneHeaderRegex.test(p1Clean) || sluglineRegex.test(p1Clean)) {
                     pass1InBody = true;
+                    if (actRegex.test(p1Clean) && !/[:—–-]\s*\S/.test(p1Clean.replace(/^(?:ACT|SCENE|EPISODE|CHAPTER|PART)\s+\S+/i, ''))) {
+                        // an act subtitle is not a character
+                        let n1 = p1 + 1;
+                        let n1Clean = n1 < rawLines.length ? shaperCleanLine(rawLines[n1], stripMarkdown, !keepSfxAsNarrator) : '';
+                        if (!n1Clean && n1 + 1 < rawLines.length) { n1 = p1 + 2; n1Clean = shaperCleanLine(rawLines[n1], stripMarkdown, !keepSfxAsNarrator); }
+                        if (n1Clean && shaperLineIsSubtitle(n1Clean, n1)) pass1SubtitleSkipIdx = n1;
+                    }
                     continue;
                 }
 
@@ -12156,6 +12182,7 @@ THE END`;
 
                 const cleaned = shaperCleanLine(trimmed, stripMarkdown, !keepSfxAsNarrator);
                 if (!cleaned) continue;
+                if (i === actSubtitleSkipIdx) continue;
 
                 if (/^~\s*\S+/.test(cleaned) && currentTurn && !currentTurn.isNarrator) {
                     const lyricText = cleaned.replace(/^~\s*/, '').trim();
@@ -12175,6 +12202,15 @@ THE END`;
 
                 // A credit right under the title ("by Dana Reyes", "A radio play by Dana Reyes") is not dialogue or a character.
                 if (!inBody && scriptTitle && castEntries.length === 0 && !inCastSection && bylineRegex.test(cleaned)) {
+                    titleLines.push(cleaned);
+                    scriptTitle = `${scriptTitle} — ${cleaned}`;
+                    continue;
+                }
+
+                // A tagline on the line right under the title ("A Christmas Catastrophe in Three Acts") belongs to the title.
+                if (!inBody && scriptTitle && titleLines.length && castEntries.length === 0 && !inCastSection && i > 0 && String(rawLines[i - 1] || '').trim()
+                    && shaperCleanLine(rawLines[i - 1], stripMarkdown, !keepSfxAsNarrator).replace(/^TITLE\s*:\s*/i, '').trim() === titleLines[titleLines.length - 1]
+                    && shaperLineIsSubtitle(cleaned, i)) {
                     titleLines.push(cleaned);
                     scriptTitle = `${scriptTitle} — ${cleaned}`;
                     continue;
@@ -12257,7 +12293,18 @@ THE END`;
                     inBody = true;
                     currentSpeaker = null;
                     hadBlankLineSinceDialogue = false;
-                    bodyBlocks.push({ type: 'act', text: shaperFormatActHeader(cleaned, useWordActs) });
+                    let actText = shaperFormatActHeader(cleaned, useWordActs);
+                    if (!/[:—–-]\s*\S/.test(cleaned.replace(/^(?:ACT|SCENE|EPISODE|CHAPTER|PART)\s+\S+/i, ''))) {
+                        // look for a subtitle on the next line, or the one after a single blank line
+                        let nIdx = i + 1;
+                        let nClean = nIdx < rawLines.length ? shaperCleanLine(rawLines[nIdx], stripMarkdown, !keepSfxAsNarrator) : '';
+                        if (!nClean && nIdx + 1 < rawLines.length) { nIdx = i + 2; nClean = shaperCleanLine(rawLines[nIdx], stripMarkdown, !keepSfxAsNarrator); }
+                        if (nClean && shaperLineIsSubtitle(nClean, nIdx)) {
+                            actText = `${actText}: ${nClean.toUpperCase()}`;
+                            actSubtitleSkipIdx = nIdx;
+                        }
+                    }
+                    bodyBlocks.push({ type: 'act', text: actText });
                     continue;
                 }
 
@@ -12865,13 +12912,21 @@ THE END`;
                     if (kind === 'role') val = shaperBookCleanRole(val);
                     if (kind === 'name') { val = shaperBookTrimName(val); if (!val) continue; }
                     if (!val) continue;
-                    best.push({ kind, value: val, end: m.index + m[0].length });
+                    best.push({ kind, value: val, start: m.index, end: m.index + m[0].length });
                     if (m[0].length === 0) re.lastIndex++;
                 }
             };
             run(R.uName, 'name'); run(R.uRole, 'role'); run(R.uPron, 'pron');
             run(R.uVerbName, 'name'); run(R.uVerbRole, 'role'); run(R.uVerbPron, 'pron');
             if (!best.length) return null;
+            // "Hugo said, smoothing his jacket as the elevator cables groaned." names Hugo. The subject of a trailing
+            // "as / while / when ..." clause does not speak the next quote, so it is passed over when an earlier tag is in the same sentence.
+            const subordinate = (c) => /(?:^|[\s,;—–-])(?:as|while|when|whenever|because|since|until|before|after|though|although|if|once|where|than)\s+(?:(?:the|a|an|his|her|their|its|our|my|your)\s+)?$/i.test(clause.slice(Math.max(0, c.start - 22), c.start));
+            if (best.length >= 2) {
+                const earliest = Math.min(...best.map(c => c.start));
+                const kept = best.filter(c => !(c.start > earliest && subordinate(c)));
+                if (kept.length) { best.length = 0; kept.forEach(c => best.push(c)); }
+            }
             best.sort((a, b) => b.end - a.end);
             const pick = best[0];
             if (clause.length - pick.end > 70) return null;
@@ -13484,6 +13539,12 @@ THE END`;
                         const nm = nextN ? window.SHAPER_BOOK_RE.nameLead.exec(nextN) : null;
                         if (nm) { const k = shaperBookNormName(nm[1]); if (knownRaw.has(k)) lead = canon(k); }
                         speaker = lead || findKnownMention(prevN);
+                        // "She snapped cuffs onto Bram's wrists." is about the speaker of this paragraph (she), not about Bram
+                        if (!lead && speaker && paraSpeaker && speaker !== paraSpeaker) {
+                            const lastSent = String(prevN || '').trim().split(/(?<=[.!?…])\s+/).pop() || '';
+                            const pr = /^(she|he)(?![\p{L}])/iu.exec(lastSent);
+                            if (pr && (!genderOf(paraSpeaker) || genderOf(paraSpeaker) === pronGender(pr[1]))) speaker = paraSpeaker;
+                        }
                     }
                     if (!speaker && paraSpeaker) speaker = paraSpeaker;
                     // the very first quote of a story, in a paragraph of its own, belongs to who the narration just before it names
