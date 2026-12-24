@@ -616,6 +616,28 @@
         @media (pointer: coarse) { #arenaFloatingActionStack button { min-height: 44px; } }
         .arena-tb-phone { display: none; }
         @media (min-width: 768px) { #arenaStickyToolbar.tb-desk-hidden > div > #arenaTbControls { display: none; } }
+        #arenaTbControls { transition: opacity .14s ease; }
+        #arenaStickyToolbar.tb-desk-fading #arenaTbControls { opacity: 0; }
+        @keyframes arTbDeskIn { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+        @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+            #arenaStickyToolbar.tb-desk-hidden #arenaTbDeskExtras, #arenaStickyToolbar.tb-desk-hidden #arenaTbDeskRecSlot > * { animation: arTbDeskIn .24s ease-out both; }
+        }
+        /* On narrower computer windows the hidden toolbar drops the roles/minutes pill and shortens the direction box so everything stays on one row. */
+        @media (min-width: 768px) and (max-width: 1299px) {
+            #arenaStickyToolbar.tb-desk-hidden #arenaStatsPill { display: none; }
+            #arenaStickyToolbar.tb-desk-hidden #arenaDirectorPreInput { width: 5rem; }
+        }
+        @media (min-width: 768px) and (max-width: 1139px) {
+            #arenaStickyToolbar.tb-desk-hidden #arenaDirectorPreInput { width: 3.5rem; }
+            #arenaStickyToolbar.tb-desk-hidden #arenaTbDeskTop > span { display: none; }
+            #arenaStickyToolbar.tb-desk-hidden #arenaTbDeskStickyLabel { display: none; }
+            #arenaStickyToolbar.tb-desk-hidden #arenaTbDeskRecSlot #arenaRecordSourceSelect { max-width: 3.25rem; }
+        }
+        @media (min-width: 768px) {
+            #arenaTbDeskRecSlot #arenaRecordSourceSelect { max-width: 4.75rem; text-overflow: ellipsis; }
+            #arenaTbDeskRecSlot #arenaFontReadout { min-width: 38px; padding-left: .25rem; padding-right: .25rem; }
+            #arenaTbDeskRecSlot #arenaZoomGroup button { padding-left: .5rem; padding-right: .5rem; }
+        }
         #arenaTbDeskExtras { display: none; }
         @media (min-width: 768px) { #arenaStickyToolbar.tb-desk-hidden #arenaTbDeskExtras { display: inline-flex; } }
         @media (max-width: 767.98px) {
@@ -1381,7 +1403,7 @@
                                 </div>
                             </div>
                         </div>
-                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-23 rec-when-hidden</p>
+                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-24 hoisted-state</p>
                     </div>
                 </div>
 
@@ -3359,7 +3381,7 @@
                     </div>
                     <!-- Desktop: tuck the controls away and keep just this row (Director's Megaphone included) -->
                     <div class="hidden md:inline-flex ml-auto items-center gap-2 shrink-0">
-                        <span id="arenaTbDeskRecSlot" class="inline-flex items-center"></span>
+                        <span id="arenaTbDeskRecSlot" class="inline-flex items-center gap-2"></span>
                         <span id="arenaTbDeskExtras" class="items-center gap-2">
                             <button type="button" id="arenaTbDeskSticky" onclick="arenaToggleStickyButtons()" title="Toggle Bottom-Right Sticky Buttons On/Off" class="inline-flex px-3 py-1.5 rounded-xl bg-cyan-950/75 hover:bg-cyan-900 text-cyan-200 border border-cyan-400/50 text-xs font-bold transition items-center gap-1.5 cursor-pointer">
                                 <i id="arenaTbDeskStickyIcon" class="fa-solid fa-eye"></i><span id="arenaTbDeskStickyLabel">Sticky: ON</span>
@@ -3406,10 +3428,11 @@
 
                     <!-- Text and layout -->
                     <!-- Zoom Controls -->
-                    <div class="flex bg-studio-900 border border-slate-700 rounded-xl overflow-hidden">
-                        <button onclick="arenaAdjustFontSize(-2)" class="px-2.5 sm:px-3 py-1.5 hover:bg-slate-800 text-slate-300 font-bold font-mono text-xs cursor-pointer">A-</button>
+                    <span id="arenaZoomHome" class="hidden" aria-hidden="true"></span>
+                    <div id="arenaZoomGroup" role="group" aria-label="Text size" class="flex bg-studio-900 border border-slate-700 rounded-xl overflow-hidden">
+                        <button onclick="arenaAdjustFontSize(-2)" aria-label="Smaller text" title="Smaller text" class="px-2.5 sm:px-3 py-1.5 hover:bg-slate-800 text-slate-300 font-bold font-mono text-xs cursor-pointer">A-</button>
                         <span id="arenaFontReadout" class="px-1.5 sm:px-2 py-1.5 text-emerald-400 font-mono font-bold text-[11px] sm:text-xs flex items-center justify-center min-w-[42px] sm:min-w-[48px]">22px</span>
-                        <button onclick="arenaAdjustFontSize(2)" class="px-2.5 sm:px-3 py-1.5 hover:bg-slate-800 text-slate-300 font-bold font-mono text-xs cursor-pointer">A+</button>
+                        <button onclick="arenaAdjustFontSize(2)" aria-label="Larger text" title="Larger text" class="px-2.5 sm:px-3 py-1.5 hover:bg-slate-800 text-slate-300 font-bold font-mono text-xs cursor-pointer">A+</button>
                     </div>
                     <button type="button" id="rsBtn-arena" data-rs-opener onclick="rsToggle('arena', this)" aria-haspopup="dialog" aria-expanded="false" aria-label="Reading style: font, spacing and text color" title="Reading style: font, spacing and text color (helpful for dyslexia)" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-studio-900 hover:bg-slate-800 text-emerald-300 border border-slate-700 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"><span class="font-display text-sm leading-none" aria-hidden="true">Aa</span><span class="hidden sm:inline">Style</span></button>
 
@@ -5106,6 +5129,9 @@
 
     <!-- ================= UNIFIED JAVASCRIPT ENGINE (AUTO-SYNCING ALL 4 STAGES) ================= -->
     <script>
+        // Top-level state declared up front so no function can ever read it before it exists (the values are assigned where each one used to be declared).
+        let audienceViewOn, SR_WHEEL_COLORS, srWheelTitles, srCustomAudios, srVetoAudio, srBBLastIdle, WHEEL_COLOR_PALETTES, sgLastPushedText, sgLastOutVal, AR_DEFAULT_COLORS, arRoles, shaperLastTitle, arCustomAudio, arIncludeNarrator, arDeletedRoles, arVetoAudio, ARENA_PREDETERMINED_COLORS, arenaCharColors, arenaCastRoster, arenaBlocks, arenaDirectorPresetAudios, arenaDirectorCustomAudio, arenaAskAudio, STUDIO_SPEAK_WPM, arenaPill, arenaCastCollapsed, arenaResumeArmed, arenaHeaderSettleUntil, SFX_BUILTIN, SFX_BUILTIN_ORDER, clubSoundPreviewAudio, arenaSoundboardVolume, arenaSoundboardPads, arenaSoundboardAudios, arenaMusicVolume, arenaMusicCustomAudio, arenaMusicBufferGain, arenaMusicManagerPreviewAudio, arenaIsRecordingWav, arenaWavMixDest, csWheelPaletteColors, studioMicHelpReturnFocus, BOOTH_CLIP_LEVEL, BOOTH_CLIP_MIN_RUN, boothLive, boothStarFilterOn, boothRenameEditingId, boothTakeMetaDirty, BOOTH_DELIVERY_RATE, boothDelivery, BOOTH_MP3_KBPS, boothPunch, BOOTH_ACX, BOOTH_DSP_BUTTON_IDS, boothDspBusy, boothRoomToneBusy, boothTick, boothPrompter, BOOTH_JOBS_KEY, clubCurrentUser, clubAuthMode, clubActiveHubTab, clubLastStorageError, AUTH_CANARY_KEY_UI, clubRenaming, CLUB_INBOX_LIMITS, CLUB_SENT_KEEP, clubSoundPlayingId;
+
         /********************************************************************
          * 1. SHARED STUDIO STATE & LOCALSTORAGE KEYS
          ********************************************************************/
@@ -5953,7 +5979,7 @@
         }
 
         /* ----- Stage 5: Audience view ----- */
-        let audienceViewOn = false;
+        audienceViewOn = false;
         let audienceIdleTimer = null;
         function arenaAudienceIdleReset() {
             const b = document.getElementById('audienceExitBtn');
@@ -6366,7 +6392,7 @@
         const DEFAULT_BOOK_TITLES = ['Genre & World', 'Narrator Voice', 'Chapter Hook & Twist'];
         const DEFAULT_BOOK_SUBTITLES = ['What Kind of Book', 'Who Tells It', 'How Chapters End'];
 
-        const SR_WHEEL_COLORS = [
+        SR_WHEEL_COLORS = [
             ['#0891b2', '#0e7490', '#0284c7', '#0369a1', '#0d9488', '#0f766e'],
             ['#7c3aed', '#6d28d9', '#9333ea', '#7e22ce', '#4f46e5', '#4338ca'],
             ['#e11d48', '#be123c', '#db2777', '#be185d', '#dc2626', '#b91c1c']
@@ -6378,7 +6404,7 @@
             { stroke: 'rgba(251, 113, 133, 0.72)', glow: 'rgba(251, 113, 133, 0.25)' }
         ];
 
-        let srWheelTitles = ['Genres & Tones', 'Settings & Locations', 'Plot Hooks & Conflicts'];
+        srWheelTitles = ['Genres & Tones', 'Settings & Locations', 'Plot Hooks & Conflicts'];
         let srWheelSubtitles = ['Vocal World & Atmosphere', 'Room Pressure', 'Delivery Style & Wildcard'];
         let srWedges = JSON.parse(JSON.stringify(DEFAULT_SR_WEDGES));
         let srAngles = [0, 0, 0];
@@ -6408,10 +6434,10 @@
         let srBookCastList = true;
         let srBookSource = '';
         let srOffSet = { titles: [...DEFAULT_BOOK_TITLES], subs: [...DEFAULT_BOOK_SUBTITLES], wedges: JSON.parse(JSON.stringify(DEFAULT_BOOK_WEDGES)) };
-        let srCustomAudios = [null, null, null];
+        srCustomAudios = [null, null, null];
         let srCustomAudioNames = ['', '', ''];
         let srCustomAudioDataUrls = ['', '', ''];
-        let srVetoAudio = null;
+        srVetoAudio = null;
         let srVetoAudioName = '';
         let srVetoAudioDataUrl = '';
 
@@ -6796,7 +6822,7 @@
             srBBIdleMsg[i] = pool[Math.floor(Math.random() * pool.length)];
             return srBBIdleMsg[i];
         }
-        const srBBLastIdle = [null, null, null];
+        srBBLastIdle = [null, null, null];
         function srRenderBigBanner() {
             [0, 1, 2].forEach(i => {
                 const lab = document.getElementById(`srBBLabel-${i}`);
@@ -8970,7 +8996,7 @@ ${finalCheckRule(asFile)}`;
             const parts = colors.map(hsl);
             return { label, colors: colors.slice(), hues: parts.map(p => p.h), sat: Math.round(parts.reduce((t, p) => t + p.s, 0) / parts.length) };
         }
-        const WHEEL_COLOR_PALETTES = {
+        WHEEL_COLOR_PALETTES = {
             neon     : srPaletteFromHexes('Neon Studio', ['#0891b2', '#7c3aed', '#5a9a0a', '#e11d74', '#0f9d6e', '#2563eb', '#ea580c', '#c026d3']),
             noir     : srPaletteFromHexes('Midnight Noir', ['#243b6b', '#14605c', '#8a1c3c', '#6b7a90', '#3f3a9e', '#2f6f86', '#6d2a73', '#6b5b4f']),
             horror   : srPaletteFromHexes('Gothic Horror', ['#9b1c1c', '#3b4252', '#a14a14', '#0f5f5a', '#5b2a86', '#8a7a2a', '#86194f', '#4d6b1a']),
@@ -10402,8 +10428,8 @@ ${finalCheckRule(asFile)}`;
         const SG_GEN_TIMEOUT_MS = 8 * 60 * 1000;
         let sgGenHistory = [];
         let sgShaperBackup = null;
-        let sgLastPushedText = '';
-        let sgLastOutVal = null;
+        sgLastPushedText = '';
+        sgLastOutVal = null;
         let sgTimedOut = false;
         function sgAnnounce(msg) {
             const el = document.getElementById('sgGenLive');
@@ -14335,7 +14361,7 @@ THE END`;
                 title: 'Using Stage 05: Live Script Arena', color: 'emerald',
                 lead: 'Your teleprompter for the live cold read.',
                 items: [
-                    ['emerald', 'Read', '<span class="font-mono text-emerald-200">Scroll</span> (or Space) auto-scrolls; pick a speed in the menu or press + / -. <span class="font-mono text-slate-200">A-</span> / <span class="font-mono text-slate-200">A+</span> change text size, T jumps to the top. Scrolling by hand (wheel, touch, arrow keys) pauses auto-scroll and shows a Resume button. On a phone, <span class="font-mono text-slate-200">Hide</span> folds the controls into one thin strip. On a computer, <span class="font-mono text-slate-200">Hide controls</span> tucks the toolbar away but keeps Direction, <span class="font-mono text-rose-300">Rec</span>, Sticky and Top in view. <span class="font-mono text-cyan-200">Book</span> switches to the e-reader layout and the chapter menu jumps around.'],
+                    ['emerald', 'Read', '<span class="font-mono text-emerald-200">Scroll</span> (or Space) auto-scrolls; pick a speed in the menu or press + / -. <span class="font-mono text-slate-200">A-</span> / <span class="font-mono text-slate-200">A+</span> change text size, T jumps to the top. Scrolling by hand (wheel, touch, arrow keys) pauses auto-scroll and shows a Resume button. On a phone, <span class="font-mono text-slate-200">Hide</span> folds the controls into one thin strip. On a computer, <span class="font-mono text-slate-200">Hide controls</span> slides the toolbar away but keeps Direction, <span class="font-mono text-slate-200">A- / A+</span>, <span class="font-mono text-rose-300">Rec</span>, Sticky and Top in view. <span class="font-mono text-cyan-200">Book</span> switches to the e-reader layout and the chapter menu jumps around.'],
                     ['cyan', 'Your place', '<span class="font-mono text-cyan-200">Start script</span> jumps past the cast to the first line. <span class="font-mono text-cyan-200">Hide cast</span> folds the cast cards into small chips. <span class="font-mono text-cyan-200">Reading line</span> adds a marker that shows where you are (line n of N). Leave and come back and it offers to resume where you stopped.'],
                     ['amber', 'Your lines', 'Pick a role or an actor under <span class="font-mono text-amber-200">Reading as</span>: their lines are outlined and marked YOU, the rest fade. <span class="font-mono text-amber-200">Prev</span> / <span class="font-mono text-amber-200">Next</span> jump between your lines.'],
                     ['emerald', 'Pace', '<span class="font-mono text-emerald-200">Pace</span> shows how many words a minute the current speed reads (and the time left). Type a pace to set the speed to match. <span class="font-mono text-emerald-200">+</span> / <span class="font-mono text-emerald-200">-</span> now move in small steps. <span class="font-mono text-emerald-200">3&middot;2&middot;1</span> adds a three-second count-in before Scroll starts; press Scroll or Space to cancel it.'],
@@ -15203,10 +15229,10 @@ ${chunks[idx]}`;
         /********************************************************************
          * 6. STAGE 04: ACTOR ROULETTE (CAST DRAFTING WHEEL)
          ********************************************************************/
-        const AR_DEFAULT_COLORS = ['#06b6d4', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981', '#3b82f6', '#f43f5e', '#14b8a6', '#a855f7', '#eab308'];
-        let arRoles = [];
+        AR_DEFAULT_COLORS = ['#06b6d4', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981', '#3b82f6', '#f43f5e', '#14b8a6', '#a855f7', '#eab308'];
+        arRoles = [];
         // The title line(s) the Shaper found at the top of the script (title and any episode / subtitle lines, joined by " — ").
-        let shaperLastTitle = '';
+        shaperLastTitle = '';
         let arWheelAngle = 0;
         let arSpinning = false;
         let arMaskNames = false;
@@ -15227,14 +15253,14 @@ ${chunks[idx]}`;
             if (t) t.textContent = nm;
             if (b) b.textContent = nm;
         }
-        let arCustomAudio = null;
+        arCustomAudio = null;
         let arCustomAudioName = '';
         let arCustomAudioDataUrl = '';
         let arClearCharsPending = false;
         let arClearCharsTimer = null;
-        let arIncludeNarrator = false;
+        arIncludeNarrator = false;
         // Characters the user deleted from the wheel one at a time. They stay in the script; the wheel just skips them until the script changes, Resync, or they are added back.
-        let arDeletedRoles = new Set();
+        arDeletedRoles = new Set();
         // Casting history for Undo and Veto, and the roles whose casting is locked (Clear Cast and Return to wheel leave those alone).
         let arPairLog = [];
         let arLockedRoles = new Set();
@@ -16679,7 +16705,7 @@ ${chunks[idx]}`;
         }
 
         // ---- Actor Roulette Veto sound: an upload, a Sound Vault sound, a built-in SFX, or an SFX Board pad ----
-        let arVetoAudio = null;
+        arVetoAudio = null;
         let arVetoAudioName = '';
         let arVetoAudioDataUrl = '';
         let arVetoSfxId = '';
@@ -16809,7 +16835,7 @@ ${chunks[idx]}`;
         /********************************************************************
          * 7. STAGE 05: LIVE SCRIPT ARENA (TELEPROMPTER)
          ********************************************************************/
-        const ARENA_PREDETERMINED_COLORS = [
+        ARENA_PREDETERMINED_COLORS = [
             { name: 'Cyan', hex: '#22d3ee' },
             { name: 'Purple', hex: '#c084fc' },
             { name: 'Rose', hex: '#fb7185' },
@@ -16825,9 +16851,9 @@ ${chunks[idx]}`;
         let arenaFontSize = 22;
         let arenaPopupSize = 'large';
         let arenaStickyButtonsEnabled = true;
-        let arenaCharColors = {};
-        let arenaCastRoster = [];
-        let arenaBlocks = [];
+        arenaCharColors = {};
+        arenaCastRoster = [];
+        arenaBlocks = [];
         let arenaTurnIndices = [];
         let arenaCurrentPopupBlockIdx = -1;
         let arenaCurrentPopupRosterIdx = -1;
@@ -16850,14 +16876,14 @@ ${chunks[idx]}`;
         ];
         let arenaDirectorMessage = 'YOU ARE ON MUTE!';
         let arenaDirectorCustomMessage = '';
-        let arenaDirectorPresetAudios = [null, null, null, null, null];
+        arenaDirectorPresetAudios = [null, null, null, null, null];
         let arenaDirectorPresetAudioNames = ['', '', '', '', ''];
         let arenaDirectorPresetAudioDataUrls = ['', '', '', '', ''];
-        let arenaDirectorCustomAudio = null;
+        arenaDirectorCustomAudio = null;
         let arenaDirectorCustomAudioName = '';
         let arenaDirectorCustomAudioDataUrl = '';
         // The sound that plays with the "Ask for first line" message (empty = the soft chime).
-        let arenaAskAudio = null;
+        arenaAskAudio = null;
         let arenaAskAudioName = '';
         let arenaAskAudioDataUrl = '';
 
@@ -18480,7 +18506,7 @@ ${chunks[idx]}`;
         }
 
         /* ---------- Shared read-time estimate (Stage 01 prediction and Stage 05 pill use the same rules) ---------- */
-        const STUDIO_SPEAK_WPM = 150;        // spoken words per minute for a steady cold read
+        STUDIO_SPEAK_WPM = 150;        // spoken words per minute for a steady cold read
         const STUDIO_TURN_GAP_SEC = 0.6;     // hand-off pause between two speakers
         const STUDIO_ACT_GAP_SEC = 6;        // breath and music between acts
         // Counts only what is actually said: leaves out (directions), [sound cues] and *actions* inside a line.
@@ -18574,7 +18600,7 @@ ${chunks[idx]}`;
             const wpp = arenaWordsPerPx();
             return wpp ? Math.round(46 * (speed === undefined ? arenaScrollSpeed : speed) * 60 * wpp) : 0;
         }
-        let arenaPill = { roles: 0, turns: 0, words: 0, modelMin: '0', modelTitle: '' };
+        arenaPill = { roles: 0, turns: 0, words: 0, modelMin: '0', modelTitle: '' };
         // "N ROLES • ~M MIN": minutes = words in the script / the pace in the WPM box, so it moves with the speed, the box and the text size.
         function arenaStatsPillUpdate() {
             const pill = document.getElementById('arenaStatsPill');
@@ -18766,26 +18792,29 @@ ${chunks[idx]}`;
 
         // Desktop: "Hide controls" tucks everything but the Director's Megaphone row away so the script gets more room.
         let arenaTbDeskHidden = false;
-        // With the controls hidden on a computer, the Record control moves up beside Hide / Show controls so you can still record. It goes back to the toolbar otherwise.
+        // With the controls hidden on a computer, the text-size (A- / A+) and Record controls move up beside Hide / Show controls so you can still use them. They go back to the toolbar otherwise.
         let arenaRecordMoveBound = false;
         function arenaPlaceRecordControl() {
-            const wrap = document.getElementById('arenaRecordWrapper');
             const slot = document.getElementById('arenaTbDeskRecSlot');
-            const home = document.getElementById('arenaRecordHome');
-            if (!wrap || !slot || !home || !home.parentNode) return;
+            if (!slot) return;
             const wide = window.matchMedia ? window.matchMedia('(min-width: 768px)').matches : true;
-            if (arenaTbDeskHidden && wide) {
-                if (wrap.parentNode !== slot) slot.appendChild(wrap);
-            } else if (wrap.parentNode !== home.parentNode) {
-                home.parentNode.insertBefore(wrap, home.nextSibling);
-            }
+            [['arenaZoomGroup', 'arenaZoomHome'], ['arenaRecordWrapper', 'arenaRecordHome']].forEach(([id, homeId]) => {
+                const el = document.getElementById(id);
+                const home = document.getElementById(homeId);
+                if (!el || !home || !home.parentNode) return;
+                if (arenaTbDeskHidden && wide) {
+                    if (el.parentNode !== slot) slot.appendChild(el);
+                } else if (el.parentNode !== home.parentNode) {
+                    home.parentNode.insertBefore(el, home.nextSibling);
+                }
+            });
         }
-        function arenaApplyDeskControls(hidden, persist) {
+        function arenaApplyDeskControlsCore(hidden, persist, skipAnchor) {
             arenaTbDeskHidden = Boolean(hidden);
             const tb = document.getElementById('arenaStickyToolbar');
             if (!tb) return;
             let anchor = null, top0 = 0;
-            if (currentStudioPage === 'arena' && (window.scrollY || 0) > 0) {
+            if (!skipAnchor && currentStudioPage === 'arena' && (window.scrollY || 0) > 0) {
                 const barBottom = tb.getBoundingClientRect().bottom;
                 anchor = Array.from(document.querySelectorAll('#arenaBlocksContainer [id^="arenaBlockAnchor-"], #arenaHeaderContainer [id^="arenaRosterCard-"]'))
                     .find(el => el.getBoundingClientRect().bottom > barBottom + 4) || null;
@@ -18811,11 +18840,90 @@ ${chunks[idx]}`;
             root.style.overflowAnchor = prevAnchoring;
             updateStickyOffsets();
         }
+        // Smooth version: the controls fade, the toolbar's height eases to its new size, and the script stays exactly where you are reading while it does.
+        let arenaDeskAnim = null;
+        function arenaApplyDeskControls(hidden, persist, animate) {
+            const next = Boolean(hidden);
+            if (arenaDeskAnim) { arenaDeskAnim.finish(); arenaDeskAnim = null; }
+            const tb = document.getElementById('arenaStickyToolbar');
+            const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const wide = window.matchMedia ? window.matchMedia('(min-width: 768px)').matches : true;
+            if (!animate || !tb || reduced || !wide || currentStudioPage !== 'arena' || tb.offsetHeight <= 0 || next === arenaTbDeskHidden) {
+                arenaApplyDeskControlsCore(next, persist, false);
+                return;
+            }
+            const root = document.documentElement;
+            const state = { raf: 0, timer: 0, done: false, prevAnchoring: '', target: next };
+            let phaseTwoStarted = false;
+            const cleanup = () => {
+                tb.style.height = ''; tb.style.overflow = '';
+                tb.classList.remove('tb-desk-fading');
+                root.style.overflowAnchor = state.prevAnchoring || '';
+            };
+            const startHeightAnim = () => {
+                if (phaseTwoStarted) return;
+                phaseTwoStarted = true;
+                state.prevAnchoring = root.style.overflowAnchor;
+                root.style.overflowAnchor = 'none';
+                let anchor = null, top0 = 0;
+                if ((window.scrollY || 0) > 0) {
+                    const barBottom = tb.getBoundingClientRect().bottom;
+                    anchor = Array.from(document.querySelectorAll('#arenaBlocksContainer [id^="arenaBlockAnchor-"], #arenaHeaderContainer [id^="arenaRosterCard-"]'))
+                        .find(el => el.getBoundingClientRect().bottom > barBottom + 4) || null;
+                    if (anchor) top0 = anchor.getBoundingClientRect().top;
+                }
+                const h0 = tb.offsetHeight;
+                tb.classList.add('tb-desk-fading');
+                arenaApplyDeskControlsCore(next, persist, true);
+                const h1 = tb.offsetHeight;
+                const hold = () => {
+                    if (!anchor) return;
+                    const delta = anchor.getBoundingClientRect().top - top0;
+                    if (Math.abs(delta) > 0.5) { arenaHeaderSettleUntil = performance.now() + 500; window.scrollBy(0, delta); }
+                };
+                if (Math.abs(h1 - h0) < 2) { state.done = true; cleanup(); updateStickyOffsets(); arenaDeskAnim = null; return; }
+                tb.style.overflow = 'hidden';
+                tb.style.height = `${h0}px`;
+                void tb.offsetHeight;
+                const t0 = performance.now(), dur = 240;
+                const step = (now) => {
+                    if (state.done) return;
+                    const t = Math.max(0, Math.min(1, (now - t0) / dur));
+                    const e = 1 - Math.pow(1 - t, 3);
+                    if (t > 0.08) tb.classList.remove('tb-desk-fading');
+                    const h = h0 + (h1 - h0) * e;
+                    tb.style.height = `${h}px`;
+                    root.style.setProperty('--arena-toolbar-height', `${Math.round(h)}px`);
+                    hold();
+                    if (t < 1) { state.raf = requestAnimationFrame(step); }
+                    else { state.done = true; cleanup(); hold(); updateStickyOffsets(); arenaDeskAnim = null; }
+                };
+                state.raf = requestAnimationFrame(step);
+            };
+            state.finish = () => {
+                state.done = true;
+                if (state.raf) cancelAnimationFrame(state.raf);
+                if (state.timer) clearTimeout(state.timer);
+                if (!phaseTwoStarted) { phaseTwoStarted = true; arenaApplyDeskControlsCore(next, persist, false); }
+                cleanup();
+                updateStickyOffsets();
+            };
+            arenaDeskAnim = state;
+            if (next) {
+                // Hiding: fade the controls out first, then close the gap.
+                tb.classList.add('tb-desk-fading');
+                state.timer = setTimeout(startHeightAnim, 140);
+            } else {
+                startHeightAnim();
+            }
+        }
         function arenaToggleDeskControls() {
-            arenaApplyDeskControls(!arenaTbDeskHidden, true);
+            const want = !(arenaDeskAnim ? arenaDeskAnim.target : arenaTbDeskHidden);
+            arenaApplyDeskControls(want, true, true);
+
             // With the controls tucked away the sticky buttons (play, speed, count-in, Director) are how you run the script, so they come on.
             // The Sticky button beside "Show controls" turns them off again.
-            if (arenaTbDeskHidden && !arenaStickyButtonsEnabled) {
+            if (want && !arenaStickyButtonsEnabled) {
                 arenaStickyButtonsEnabled = true;
                 clubStoreSet(SUITE_KEYS.arenaStickyButtons, '1');
             }
@@ -18896,7 +19004,7 @@ ${chunks[idx]}`;
 
 
         /* ================= Stage 5: find your place and your lines ================= */
-        let arenaCastCollapsed = false;
+        arenaCastCollapsed = false;
         let arenaMyRole = '';
         let arenaReadLineOn = false;
         let arenaMyIdx = [];
@@ -18909,7 +19017,7 @@ ${chunks[idx]}`;
         let arenaPosTimer = null;
         let arenaPosPending = null;
         let arenaPosLastKey = '';
-        let arenaResumeArmed = true;
+        arenaResumeArmed = true;
         let arenaResumeOffer = null;
         let arenaResumeDismissedSig = '';
         let arenaMyCursor = { idx: -1, at: 0 };
@@ -19608,7 +19716,7 @@ ${chunks[idx]}`;
             arenaScrollUpControlsActive = Boolean(active);
         }
 
-        let arenaHeaderSettleUntil = 0;
+        arenaHeaderSettleUntil = 0;
         function arenaSetMobileHeaderHidden(hidden) {
             if (Boolean(hidden) !== arenaMobileHeaderHidden) arenaHeaderSettleUntil = performance.now() + 500;
             arenaMobileHeaderHidden = Boolean(hidden);
@@ -20046,7 +20154,7 @@ ${chunks[idx]}`;
         // The default pads on the SFX Board. Each sound is generated on this device when it is first needed, so they add
         // nothing to saved pads, backups or the cloud. A pad stores only the sound's id (pad.builtin).
         const SFX_RATE = 32000;
-        const SFX_BUILTIN = {
+        SFX_BUILTIN = {
             knock:   { label: 'Door Knock',     mode: 'retrigger' },
             phone:   { label: 'Phone Ring',     mode: 'toggle' },
             thunder: { label: 'Thunder',        mode: 'retrigger' },
@@ -20054,7 +20162,7 @@ ${chunks[idx]}`;
             whoosh:  { label: 'Whoosh',         mode: 'retrigger' },
             rain:    { label: 'Rain',           mode: 'loop' }
         };
-        const SFX_BUILTIN_ORDER = ['knock', 'phone', 'thunder', 'sting', 'whoosh', 'rain'];
+        SFX_BUILTIN_ORDER = ['knock', 'phone', 'thunder', 'sting', 'whoosh', 'rain'];
 
         function sfxRng(seed) {
             let a = seed >>> 0;
@@ -20276,13 +20384,13 @@ ${chunks[idx]}`;
         const ARENA_SOUNDBOARD_PAD_COUNT = 6;
         let clubSavedSoundsCache = [];
         let clubGuestSessionSounds = [];
-        let clubSoundPreviewAudio = null;
+        clubSoundPreviewAudio = null;
 
         let arenaSoundboardOpen = false;
         let arenaSoundboardCollapsed = false;
-        let arenaSoundboardVolume = 0.85;
-        let arenaSoundboardPads = [];
-        let arenaSoundboardAudios = new Array(ARENA_SOUNDBOARD_PAD_COUNT).fill(null);
+        arenaSoundboardVolume = 0.85;
+        arenaSoundboardPads = [];
+        arenaSoundboardAudios = new Array(ARENA_SOUNDBOARD_PAD_COUNT).fill(null);
         let arenaSoundboardPlaying = new Array(ARENA_SOUNDBOARD_PAD_COUNT).fill(false);
         let arenaPadDraftAudio = { fileName: '', dataUrl: '' };
 
@@ -20914,19 +21022,19 @@ ${chunks[idx]}`;
         const MUSIC_DB_STORE = 'tracks';
         let arenaMusicDeckOpen = false;
         let arenaMusicCollapsed = false;
-        let arenaMusicVolume = 0.25;
+        arenaMusicVolume = 0.25;
         let arenaMusicLoop = true;
         let arenaMusicPlaying = false;
         let arenaMusicCustomTracks = [];
-        let arenaMusicCustomAudio = null;
+        arenaMusicCustomAudio = null;
         let arenaMusicBufferSource = null;
-        let arenaMusicBufferGain = null;
+        arenaMusicBufferGain = null;
         let arenaMusicBufferStartTime = 0;
         let arenaMusicBufferOffset = 0;
         let arenaMusicBufferDuration = 32;
         let arenaMusicPausedOffset = 0;
         let arenaMusicUiTimer = null;
-        let arenaMusicManagerPreviewAudio = null;
+        arenaMusicManagerPreviewAudio = null;
         let arenaMusicFadeTimer = null;
         let arenaMusicIsFading = false;
 
@@ -23690,12 +23798,12 @@ ${chunks[idx]}`;
         }
 
         /* ================= STAGE 05 LIVE .WAV SESSION RECORDER ================= */
-        let arenaIsRecordingWav = false;
+        arenaIsRecordingWav = false;
         let arenaWavCtx = null;
         let arenaWavStream = null;
         let arenaWavRecorderNode = null;
         let arenaWavChunks = [];
-        let arenaWavMixDest = null;
+        arenaWavMixDest = null;
 
         function arenaAttachElementToWavMix(audioEl) {
             if (!audioEl || !arenaWavCtx || !arenaWavMixDest || audioEl.dataset.wavMixAttached === '1') return;
@@ -24129,7 +24237,7 @@ ${chunks[idx]}`;
         let csSpinning = false;
         let csTagSig = null;
         let csRevealIdx = -1, csRevealPulse = 0, csRevealTimer = 0, csRevealRaf = 0;
-        let csWheelPaletteColors = ['#0ea5e9', '#06b6d4', '#10b981', '#8b5cf6', '#f59e0b', '#ec4899'];
+        csWheelPaletteColors = ['#0ea5e9', '#06b6d4', '#10b981', '#8b5cf6', '#f59e0b', '#ec4899'];
         let csSelectedSideChars = new Set();
         let csShowContextCues = true;
         let csFontSize = 22;
@@ -24140,24 +24248,8 @@ ${chunks[idx]}`;
         let csScrollAccumulator = 0;
         let csCharBioModalIdx = 0;
 
-        // B2: the Stage 4 queue is pulled in automatically only when it is new to this roster. If the user emptied the
-        // roster on purpose, coming back to the stage must not refill it (the "Sync from Actor Queue" button still can).
-        let csAutoLoadedQueueSig = '';
+        // The roster never fills itself: actors come in only through Sync Queue, the Actor Vault, or typing names. Opening the stage just redraws what is already there.
         function csEnterStage() {
-            if (!csActors.length) {
-                const queued = arGetQueueActors();
-                const sig = queued.join('\u0001');
-                if (queued.length && sig !== csAutoLoadedQueueSig) {
-                    csAutoLoadedQueueSig = sig;
-                    csActors = queued.map((name, i) => ({
-                        id: `cs_${Date.now()}_${i}`,
-                        name,
-                        status: 'waiting',
-                        callback: false,
-                        notes: ''
-                    }));
-                }
-            }
             csPopulateRoleSelect();
             csRenderSideFilterOptions();
             csRenderRosterList();
@@ -25992,7 +26084,7 @@ ${chunks[idx]}`;
             try { if (studioMicHelpReturnFocus && studioMicHelpReturnFocus.focus) studioMicHelpReturnFocus.focus(); } catch (e) { /* element gone */ }
             studioMicHelpReturnFocus = null;
         }
-        let studioMicHelpReturnFocus = null;
+        studioMicHelpReturnFocus = null;
         function studioMicHelpKey(ev) {
             if (ev.key === 'Escape') { ev.stopPropagation(); studioMicCloseHelp(); }
             else if (ev.key === 'Tab') {
@@ -27260,8 +27352,8 @@ ${chunks[idx]}`;
         }
 
         /* ---- Clip / level analysis (pure) ---- */
-        const BOOTH_CLIP_LEVEL = 0.995;
-        const BOOTH_CLIP_MIN_RUN = 3;
+        BOOTH_CLIP_LEVEL = 0.995;
+        BOOTH_CLIP_MIN_RUN = 3;
         const BOOTH_HOT_PEAK = 0.891;          // about -1 dBFS
 
         // Finds flat-topped runs at full scale (the signature of a clipped recording).
@@ -27469,7 +27561,7 @@ ${chunks[idx]}`;
         }
 
         // Live meter hint, fed by Mic Check and by recording.
-        const boothLive = { src: '', hist: [], clipUntil: 0, recClip: false, runLen: 0, lastPeak: '', lastHint: '', lastTone: '' };
+        boothLive = { src: '', hist: [], clipUntil: 0, recClip: false, runLen: 0, lastPeak: '', lastHint: '', lastTone: '' };
         const BOOTH_LIVE_DEFAULT_HINT = 'Run Mic Check and read a line at your normal volume. Aim for peaks between -12 and -6 dBFS.';
 
         function boothLiveReset() {
@@ -27666,10 +27758,10 @@ ${chunks[idx]}`;
            Stars and names are saved with the takes (in the takes "meta" record, so changing them never rewrites audio).
            A/B Compare plays two takes in sync through one output and flips between them instantly, with their voice
            levels matched so the louder one does not win just by being louder. */
-        let boothStarFilterOn = false;
-        let boothRenameEditingId = '';
+        boothStarFilterOn = false;
+        boothRenameEditingId = '';
         let boothRenameCommitting = false;
-        let boothTakeMetaDirty = false;
+        boothTakeMetaDirty = false;
 
         function boothTakeById(id) { return boothTakes.find(t => t.id === id) || null; }
         function boothStarredCount() { return boothTakes.filter(t => t.starred).length; }
@@ -28691,10 +28783,10 @@ ${chunks[idx]}`;
 
 /* ---- Delivery: ACX conversion, file names, slate, and the "Check my audio" summary ----
            ACX WAV is 44.1 kHz, 16-bit mono (a master file). ACX MP3 is 192 kbps constant bit rate, 44.1 kHz mono: the upload format. */
-        const BOOTH_DELIVERY_RATE = 44100;
+        BOOTH_DELIVERY_RATE = 44100;
         const BOOTH_DELIVERY_SLATE_MAX_SEC = 15;
         const BOOTH_DELIVERY_SLATE_GAP_SEC = 0.8;
-        const boothDelivery = { format: 'asis', name: '', role: '', project: '', slate: '', loaded: false, sig: '', timer: 0, token: 0, slateSig: '', zipCache: new Map() };
+        boothDelivery = { format: 'asis', name: '', role: '', project: '', slate: '', loaded: false, sig: '', timer: 0, token: 0, slateSig: '', zipCache: new Map() };
 
         function boothDeliveryLoad() {
             if (boothDelivery.loaded) return;
@@ -28966,7 +29058,7 @@ ${chunks[idx]}`;
             if (!on && D.timer) { clearInterval(D.timer); D.timer = 0; }
         }
 
-        const BOOTH_MP3_KBPS = 192;
+        BOOTH_MP3_KBPS = 192;
         function boothDeliveryConv() { return boothDelivery.format !== 'asis'; }
         function boothDeliveryExt() { return boothDelivery.format === 'mp3' ? 'mp3' : 'wav'; }
 
@@ -29182,7 +29274,7 @@ ${chunks[idx]}`;
            short crossfade at each join. It is one Undo step. The retake is level-matched to the rest of the take. */
         const BOOTH_PUNCH_DEFAULTS = { pre: 2, count: true, mode: 'auto' };
         const BOOTH_PUNCH_MAX_EXTRA_SEC = 60;
-        const boothPunch = {
+        boothPunch = {
             busy: false, phase: 'idle', settings: Object.assign({}, BOOTH_PUNCH_DEFAULTS),
             take: null, startSamples: null, ctx: null, stream: null, node: null, chunks: [], total: 0, ticker: 0, stopTimer: 0, closeTimer: 0,
             tConnect: 0, t0: 0, tPlay: 0, tPunch: 0, punchIdx: 0, inIdx: 0, outIdx: 0, fs: 0, finalizing: false, countAnnounced: false, lastBig: '', lastStatus: ''
@@ -29761,7 +29853,7 @@ ${chunks[idx]}`;
            whole clip (unweighted), and the RMS of the quietest half second (the noise floor), plus the 44.1 kHz rate ACX asks
            for. ACX limits: peaks at or below -3 dBFS, RMS between -23 and -18 dBFS, noise floor at or below -60 dBFS.
            The floor is measured after a 10 Hz high-pass so a DC offset from the interface does not count as noise. */
-        const BOOTH_ACX = { peakMax: -3, peakWarn: -6, rmsMin: -23, rmsMax: -18, floorMax: -60, floorLow: -90, rate: 44100, floorSec: 0.5 };
+        BOOTH_ACX = { peakMax: -3, peakWarn: -6, rmsMin: -23, rmsMax: -18, floorMax: -60, floorLow: -90, rate: 44100, floorSec: 0.5 };
 
         function boothAcxMeasure(x, fs) {
             const n = x ? x.length : 0;
@@ -30220,8 +30312,8 @@ ${chunks[idx]}`;
             return { samples: out, info: { gainDb: boothDspDb(g) } };
         }
 
-        const BOOTH_DSP_BUTTON_IDS = ['boothVoiceCleanupBtn', 'boothRumbleBtn', 'boothDenoiseBtn', 'boothCompressBtn', 'boothNoiseGateBtn', 'boothDeEssBtn', 'boothNormalizeBtn', 'boothSmoothFadesBtn', 'boothReverseBtn', 'boothRevertEditsBtn'];
-        let boothDspBusy = false;
+        BOOTH_DSP_BUTTON_IDS = ['boothVoiceCleanupBtn', 'boothRumbleBtn', 'boothDenoiseBtn', 'boothCompressBtn', 'boothNoiseGateBtn', 'boothDeEssBtn', 'boothNormalizeBtn', 'boothSmoothFadesBtn', 'boothReverseBtn', 'boothRevertEditsBtn'];
+        boothDspBusy = false;
         let boothCleanupStrength = 'medium';
 
         function boothSetCleanupStrength(key, silent) {
@@ -30451,9 +30543,9 @@ ${chunks[idx]}`;
            device (it stays out of backups, like the autosaved takes, because it belongs to this mic and this room). */
         const BOOTH_ROOMTONE_SECONDS = 3.6;
         let boothRoomTone = null;
-        let boothRoomToneBusy = false;
+        boothRoomToneBusy = false;
         let boothRoomToneCancel = null;
-        const boothTick = () => new Promise(r => setTimeout(r, 0));
+        boothTick = () => new Promise(r => setTimeout(r, 0));
 
         function boothRoomToneKey() {
             let scope = 'guest';
@@ -30937,7 +31029,7 @@ ${chunks[idx]}`;
         rsLoad();
         rsApply();
 
-        const boothPrompter = {
+        boothPrompter = {
             open: false, playing: false, counting: false, dragging: false, countTimer: 0, statusTimer: 0, raf: 0, last: 0,
             words: 0, total: 0, paras: [], tops: [], segs: [], cum: [], guideY: 0, cur: -1, opener: null, wake: null, lastInfo: '',
             settings: Object.assign({}, BOOTH_PROMPTER_DEFAULTS)
@@ -31654,7 +31746,7 @@ ${shape}`;
         }
 
         /* ---------- STAGE 07: JOB VAULT (modal) ---------- */
-        const BOOTH_JOBS_KEY = 'artieb_booth_jobs_v1';
+        BOOTH_JOBS_KEY = 'artieb_booth_jobs_v1';
 
         function boothOpenJobVault() {
             clubRequireAccount('save casting jobs to your Job Vault', () => {
@@ -33675,9 +33767,9 @@ ${shape}`;
 
         const CLUB_SETTINGS_DB_NAME = 'ArtieBStudioSettingsDB';
         const CLUB_SETTINGS_DB_STORE = 'settings';
-        let clubCurrentUser = null;
-        let clubAuthMode = 'signin';
-        let clubActiveHubTab = 'vault';
+        clubCurrentUser = null;
+        clubAuthMode = 'signin';
+        clubActiveHubTab = 'vault';
         let clubSavedVoiceClipsCache = [];
         let clubVoiceClipPreviewAudio = null;
         let clubVoiceClipPlayingId = '';
@@ -33948,7 +34040,7 @@ ${shape}`;
             }
         }
 
-        let clubLastStorageError = null;
+        clubLastStorageError = null;
 
         // Plain-language reason for the last failed vault write.
         function clubStorageFailMessage() {
@@ -34655,7 +34747,7 @@ ${shape}`;
 
         // Owner-only switch in the Club Hub, for sites embedded where the page address can't carry ?secure=1 (for example Google Sites).
         function clubSecureCanaryOn() { try { return localStorage.getItem(AUTH_CANARY_KEY_UI) === '1'; } catch (e) { return false; } }
-        const AUTH_CANARY_KEY_UI = 'artieb_secure_canary_v1';
+        AUTH_CANARY_KEY_UI = 'artieb_secure_canary_v1';
         function clubSecureBtnSync() {
             const btn = document.getElementById('clubHubSecureBtn');
             if (!btn) return;
@@ -35214,7 +35306,7 @@ ${shape}`;
             voice:  { key: 'artieb_club_voice_clips_v1', field: 'label', fallback: 'Voice Clip',      max: 80,  noun: 'voice take' },
             sounds: { sounds: true,                      field: 'label', fallback: 'Sound Clip',      max: 48,  noun: 'sound' }
         };
-        let clubRenaming = null;            // { tab, id, draft } while a title is being edited
+        clubRenaming = null;            // { tab, id, draft } while a title is being edited
 
         function clubRenameTitleHtml(tab, id, shown) {
             const cfg = CLUB_RENAMEABLE[tab];
@@ -36329,7 +36421,7 @@ ${shape}`;
         /* ---------- Inbox cloud sync ---------- */
         // Sounds up to 600 KB (about 820,000 characters once encoded) travel in one cloud record and can be queued while offline.
         // Longer sounds, up to 5 MB (about 7,000,000 characters), are cut into pieces of 700,000 characters stored as extra records.
-        const CLUB_INBOX_LIMITS = { soundChars: 820000, longSoundChars: 7000000, textChars: 200000, maxWaiting: 25, keepLocalBelow: 100000 };
+        CLUB_INBOX_LIMITS = { soundChars: 820000, longSoundChars: 7000000, textChars: 200000, maxWaiting: 25, keepLocalBelow: 100000 };
         const CLUB_INBOX_TYPES = ['script', 'wheels', 'actorList', 'sound'];
         const CLUB_INBOX_TOMBSTONE_KEY = 'artieb_club_inbox_tombstones_v1';
 
@@ -36539,7 +36631,7 @@ ${shape}`;
 
         // ---- Sent folder: the items this person sent from this browser. They live in the same local list as the Inbox
         // (from = me), so nothing extra is stored; the folder just shows them. ----
-        const CLUB_SENT_KEEP = 100;
+        CLUB_SENT_KEEP = 100;
 
         function clubGetSentForUser(username) {
             const me = clubNormalizeUsername(username);
@@ -37049,7 +37141,7 @@ ${shape}`;
             clubSaveScopedItems(CLUB_SOUND_META_KEY, next);
         }
 
-        let clubSoundPlayingId = '';
+        clubSoundPlayingId = '';
 
         function clubStopSoundPreview() {
             if (clubSoundPreviewAudio) {
