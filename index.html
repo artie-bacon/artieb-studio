@@ -1403,7 +1403,7 @@
                                 </div>
                             </div>
                         </div>
-                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-24 hoisted-state</p>
+                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-24 mask-question-marks</p>
                     </div>
                 </div>
 
@@ -14354,7 +14354,7 @@ THE END`;
                     ['emerald', 'Undo', '<span class="font-mono text-emerald-200">Restore All</span> puts every character back on the wheel. <span class="font-mono text-emerald-200">Clear Cast</span> also removes all actor assignments. <span class="font-mono text-cyan-200">Undo</span> (or U) takes back the last pairing. Each row in the cast roster has <span class="font-mono text-cyan-200">Return to wheel</span> and a <span class="font-mono text-amber-200">Lock</span>: locked castings are left alone by Clear Cast, Restore All, Undo and Veto. <span class="font-mono text-slate-200">Clear Characters</span> and <span class="font-mono text-slate-200">Clear Queue</span> need a second click to confirm.'],
                     ['purple', 'Casting the rest', 'The line under the queue tells you whether your characters and actors add up. <span class="font-mono text-purple-200">Cast the rest</span> pairs every character still on the wheel with the queue in one go (one Undo takes the whole batch back). <span class="font-mono text-amber-200">Doubling</span> lets an actor take more than one role once the queue runs out: the actors with the fewest roles go first, and a <span class="font-mono text-amber-200">&times;2</span> tag shows who is doubling.'],
                     ['emerald', 'Queue chips & log', 'Every queued actor is a chip: the <span class="font-mono text-amber-200">bookmark</span> reserves them (spins and Cast the rest skip them), the <span class="font-mono text-slate-200">arrow</span> moves them to the front, the <span class="font-mono text-emerald-200">check</span> casts them as the landed character, and the <span class="font-mono text-rose-300">x</span> removes them. <span class="font-mono text-purple-200">Cast Card</span> makes a picture of the cast to download or copy as text. <span class="font-mono text-purple-200">Cast list (actors)</span> shows the finished cast as plain text: <span class="font-mono text-slate-200">With roles</span> adds the character names, <span class="font-mono text-slate-200">Copy</span> and <span class="font-mono text-slate-200">.txt</span> export it, and <span class="font-mono text-slate-200">Save to Vault</span> stores the actors as a list in your Actor Vault. The <span class="font-mono text-slate-200">Draw log</span> keeps a history of spins, vetoes, undos and locks.'],
-                    ['cyan', 'Extras', '<span class="font-mono text-cyan-200">Mask Names</span> hides character names on the wheel and in the landed banner (they show as ROLE #n) until you switch it off. The banner-size button cycles Cozy, Roomy and Spacious. You can set a win sound, a palette and a custom color for the landed character.']
+                    ['cyan', 'Extras', '<span class="font-mono text-cyan-200">Mask Names</span> hides character names on the wheel and in the landed banner (they show as ??????) until you switch it off. The banner-size button cycles Cozy, Roomy and Spacious. You can set a win sound, a palette and a custom color for the landed character.']
                 ]
             },
             arena: {
@@ -15235,15 +15235,17 @@ ${chunks[idx]}`;
         shaperLastTitle = '';
         let arWheelAngle = 0;
         let arSpinning = false;
+        // What a masked character name shows on the wheel, in the landed banner and in the Landed panel.
+        const AR_MASK_LABEL = '??????';
         let arMaskNames = false;
         let arAutoPairNext = true;
         let arRandomPullActor = false;
         let arLandedRole = null;
-        // Mask Names also hides the landed character's name in the pop-up banner and the Landed panel: it shows the same "ROLE #n" as the wheel slice did.
+        // Mask Names also hides the landed character's name in the pop-up banner and the Landed panel: it shows the same "??????" as the wheel slice did.
         let arLandedMaskNo = 0;
         function arLandedDisplayName() {
             if (!arLandedRole) return '';
-            return arMaskNames && arLandedMaskNo > 0 ? `ROLE #${arLandedMaskNo}` : arLandedRole.charName;
+            return arMaskNames && arLandedMaskNo > 0 ? AR_MASK_LABEL : arLandedRole.charName;
         }
         function arRefreshLandedNames() {
             if (!arLandedRole) return;
@@ -16029,7 +16031,7 @@ ${chunks[idx]}`;
             const activeRoles = arRoles.filter(r => r.active !== false);
             renderStudioWheel(ctx, size, {
                 items: activeRoles.map((r, i) => ({
-                    label: arMaskNames ? `ROLE #${i + 1}` : r.charName,
+                    label: arMaskNames ? AR_MASK_LABEL : r.charName,
                     color: r.color || AR_DEFAULT_COLORS[i % AR_DEFAULT_COLORS.length]
                 })),
                 angle: arWheelAngle,
