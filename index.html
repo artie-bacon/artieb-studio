@@ -560,6 +560,8 @@
         .sr-pal [class^="glow-purple"],
         .sr-pal [class*=" glow-rose"]:not([class*="wheel-glow-"]),
         .sr-pal [class^="glow-rose"] { box-shadow: 0 0 32px -4px rgb(var(--pa) / 0.5), inset 0 0 18px -6px rgb(var(--pa) / 0.42) !important; }
+        #srBigBanner.sr-pal-bb { border-color: rgb(var(--pa) / 0.6) !important; }
+        #srBigBannerBtn.sr-pal-bb { border-color: rgb(var(--pa) / 0.6) !important; color: var(--pl) !important; }
         .sr-pal .wheel-pointer stop:nth-child(1) { stop-color: var(--pl); }
         .sr-pal .wheel-pointer stop:nth-child(2) { stop-color: rgb(var(--pa)); }
         .sr-pal .wheel-pointer stop:nth-child(3) { stop-color: var(--pd); }
@@ -1487,7 +1489,7 @@
                                 </div>
                             </div>
                         </div>
-                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-25 stage1-palette-panels</p>
+                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-25 bb-border</p>
                     </div>
                 </div>
 
@@ -9390,12 +9392,14 @@ ${finalCheckRule(asFile)}`;
                 glow: 'rgba(' + rgb.join(', ') + ', 0.3)'
             };
         }
+        let srBBBorderSig;
         function srApplyPanelAccents() {
+            const wheelKeys = [null, null, null];
             [0, 1, 2].forEach(i => {
                 let acc = null;
                 try {
                     const cur = srPaletteCurrent(String(i));
-                    if (cur && cur.key && cur.key !== 'default') acc = srAccentFor(i, cur.key);
+                    if (cur && cur.key && cur.key !== 'default') { acc = srAccentFor(i, cur.key); wheelKeys[i] = cur.key; }
                 } catch (e) { acc = null; }
                 const sig = acc ? acc.pa + '|' + acc.pl : '';
                 if (srPanelAccentSig[i] === sig) return;
@@ -9424,6 +9428,25 @@ ${finalCheckRule(asFile)}`;
                     }
                 });
                 try { srDrawWheel(i); } catch (e) { /* wheel draws again on its next update */ }
+            });
+            // The Big Banner's outer border (and its toggle button) take the palette color only while all three wheels use the same palette.
+            const same = wheelKeys[0] && wheelKeys[0] === wheelKeys[1] && wheelKeys[1] === wheelKeys[2];
+            const bbAcc = same ? srAccentFor(0, wheelKeys[0]) : null;
+            const bbSig = bbAcc ? bbAcc.pa + '|' + bbAcc.pl : '';
+            if (bbSig === srBBBorderSig) return;
+            srBBBorderSig = bbSig;
+            ['srBigBanner', 'srBigBannerBtn'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                if (bbAcc) {
+                    el.classList.add('sr-pal-bb');
+                    el.style.setProperty('--pa', bbAcc.pa);
+                    el.style.setProperty('--pl', bbAcc.pl);
+                } else {
+                    el.classList.remove('sr-pal-bb');
+                    el.style.removeProperty('--pa');
+                    el.style.removeProperty('--pl');
+                }
             });
         }
 
