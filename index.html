@@ -1512,7 +1512,7 @@
                                 </div>
                             </div>
                         </div>
-                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-25 sub-palette</p>
+                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-25 bulk-palette-btn</p>
                     </div>
                 </div>
 
@@ -2063,7 +2063,10 @@
 
         <!-- Big result banner (wide layouts only) -->
         <div id="srBigBannerWrap">
-            <div class="flex justify-end">
+            <div class="flex justify-end items-center gap-2">
+                <button type="button" id="srPaletteBtn-all-top" data-sr-palette-btn="all" onclick="srPaletteMenuToggle('all', event)" aria-haspopup="dialog" aria-expanded="false" aria-controls="srPaletteMenu" title="Pick one color palette for all three wheels at once" aria-label="Choose a color palette for all 3 wheels" class="px-3 py-1.5 rounded-lg bg-studio-950 hover:bg-slate-800 text-cyan-200 border border-cyan-400/50 text-[11px] font-mono font-bold uppercase tracking-wider transition flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-palette"></i><span>Palette (All 3)</span><i class="fa-solid fa-chevron-down text-[9px]"></i>
+                </button>
                 <button type="button" id="srBigBannerBtn" onclick="srToggleBigBanner()" aria-pressed="false" aria-controls="srBigBanner" title="Show your three results in one large banner across the wheels" class="px-3 py-1.5 rounded-lg bg-studio-950 hover:bg-slate-800 text-emerald-200 border border-emerald-400/50 text-[11px] font-mono font-bold uppercase tracking-wider transition flex items-center gap-1.5 cursor-pointer">
                     <i id="srBigBannerIcon" class="fa-solid fa-expand"></i><span id="srBigBannerLabel">Big banner</span>
                 </button>
