@@ -1403,7 +1403,7 @@
                                 </div>
                             </div>
                         </div>
-                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-24 mask-question-marks</p>
+                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-24 more-palettes</p>
                     </div>
                 </div>
 
@@ -3230,17 +3230,17 @@
                    <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-800 pb-3">
                        <h3 class="font-display font-bold text-lg text-white"><i class="fa-solid fa-users text-emerald-400 mr-2"></i>Actors & Assigned Cast</h3>
                        <div class="flex items-center gap-2 flex-wrap">
-                           <button id="arRandomPullBtn" type="button" onclick="arToggleRandomPull()" title="When ON, spinning picks a random actor from your queue instead of always taking the first actor in line" aria-pressed="false" class="px-2.5 py-1 rounded-lg bg-studio-950 hover:bg-slate-800 text-slate-300 border border-slate-700 hover:border-purple-400/60 text-[10px] font-mono font-bold uppercase tracking-wider transition flex items-center gap-1.5 cursor-pointer">
+                           <button id="arAutoPairBtn" type="button" onclick="arToggleAutoPair()" title="When ON, spinning automatically pairs the next queued actor to the landed character" aria-pressed="true" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/80 text-[10px] font-mono font-extrabold uppercase tracking-wider transition flex items-center gap-1.5 cursor-pointer">
+                               <i class="fa-solid fa-user-check text-emerald-300"></i>
+                               <span id="arAutoPairLabel">Auto-Pair: ON</span>
+                           </button>
+                           <button id="arRandomPullBtn" type="button" onclick="arToggleRandomPull()" title="When ON, spinning picks a random actor from your queue instead of always taking the first actor in line" aria-pressed="true" class="px-2.5 py-1 rounded-lg bg-purple-500/25 hover:bg-purple-500/35 text-purple-200 border border-purple-400 text-[10px] font-mono font-extrabold uppercase tracking-wider transition flex items-center gap-1.5 cursor-pointer">
                                <i class="fa-solid fa-shuffle text-purple-300"></i>
-                               <span id="arRandomPullLabel">Random Pull: OFF</span>
+                               <span id="arRandomPullLabel">Random Pull: ON</span>
                            </button>
                            <button id="arDoublingBtn" type="button" onclick="arToggleDoubling()" title="When ON and the queue runs out, spins keep casting by giving extra roles to the actors who have the fewest" aria-pressed="false" class="px-2.5 py-1 rounded-lg bg-studio-950 hover:bg-slate-800 text-slate-300 border border-slate-700 hover:border-amber-400/60 text-[10px] font-mono font-bold uppercase tracking-wide transition cursor-pointer flex items-center gap-1.5">
                                <i class="fa-solid fa-user-group text-amber-300"></i>
                                <span id="arDoublingLabel">Doubling: OFF</span>
-                           </button>
-                           <button id="arAutoPairBtn" type="button" onclick="arToggleAutoPair()" title="When ON, spinning automatically pairs the next queued actor to the landed character" aria-pressed="true" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/80 text-[10px] font-mono font-extrabold uppercase tracking-wider transition flex items-center gap-1.5 cursor-pointer">
-                               <i class="fa-solid fa-user-check text-emerald-300"></i>
-                               <span id="arAutoPairLabel">Auto-Pair: ON</span>
                            </button>
                        </div>
                    </div>
@@ -5199,6 +5199,7 @@
             rawScript: 'artieb_suite_raw_script_v1',
             shapedScript: 'artieb_suite_shaped_script_v1',
             lineEdits: 'artieb_suite_line_edits_v1',
+            bioEdits: 'artieb_suite_bio_edits_v1',
             actorMap: 'artieb_suite_actor_map_v1',
             arRoles: 'artieb_suite_ar_roles_v1',
             arQueue: 'artieb_suite_ar_queue_v1',
@@ -5220,6 +5221,7 @@
             arCardSize: 'artieb_suite_ar_cast_card_size_v1',
             arBannerSize: 'artieb_suite_ar_banner_size_v1',
             shaperKeyHintOff: 'artieb_suite_shaper_key_hint_off_v1',
+            arWedgeColors: 'artieb_suite_ar_wedge_colors_v1',
             arenaColors: 'artieb_suite_arena_colors_v1',
             arenaTbCollapsed: 'artieb_suite_arena_tb_collapsed_v1',
             arenaTbDeskHidden: 'artieb_suite_arena_tb_desk_hidden_v1',
@@ -8984,7 +8986,7 @@ ${finalCheckRule(asFile)}`;
             } catch (e) { /* storage unavailable */ }
         }
         // Hand-picked colours that fit each palette's name, ordered so neighbouring wedges always contrast.
-        function srPaletteFromHexes(label, colors) {
+        function srPaletteFromHexes(label, colors, group) {
             const hsl = (hex) => {
                 const n = parseInt(hex.slice(1), 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
                 const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 2;
@@ -8994,7 +8996,7 @@ ${finalCheckRule(asFile)}`;
                 return { h, s: s * 100 };
             };
             const parts = colors.map(hsl);
-            return { label, colors: colors.slice(), hues: parts.map(p => p.h), sat: Math.round(parts.reduce((t, p) => t + p.s, 0) / parts.length) };
+            return { label, group: group || 'Classic', colors: colors.slice(), hues: parts.map(p => p.h), sat: Math.round(parts.reduce((t, p) => t + p.s, 0) / parts.length) };
         }
         WHEEL_COLOR_PALETTES = {
             neon     : srPaletteFromHexes('Neon Studio', ['#0891b2', '#7c3aed', '#5a9a0a', '#e11d74', '#0f9d6e', '#2563eb', '#ea580c', '#c026d3']),
@@ -9003,7 +9005,23 @@ ${finalCheckRule(asFile)}`;
             cyberpunk: srPaletteFromHexes('Cyberpunk Sci-Fi', ['#0891b2', '#6d28d9', '#b98a04', '#2563eb', '#5a9a0a', '#db2777', '#0d9488', '#c026d3']),
             sunset   : srPaletteFromHexes('Sunset Gold', ['#b8830a', '#e0484f', '#7c4dbb', '#b4530e', '#c0267e', '#13808f', '#3f4fa8', '#a8223f']),
             emerald  : srPaletteFromHexes('Emerald Forest', ['#059669', '#8a5a2b', '#4d9a2a', '#0f766e', '#65801a', '#2f6f9f', '#14532d', '#b7791f']),
-            royal    : srPaletteFromHexes('Royal Velvet', ['#6d28d9', '#b8860b', '#1d4ed8', '#a21caf', '#3730a3', '#9f1239', '#8b5cf6', '#047857'])
+            royal    : srPaletteFromHexes('Royal Velvet', ['#6d28d9', '#b8860b', '#1d4ed8', '#a21caf', '#3730a3', '#9f1239', '#8b5cf6', '#047857']),
+            // Lighter palettes: brighter, softer wedges (the white wheel labels have a dark outline, so they stay readable).
+            pastel   : srPaletteFromHexes('Soft Pastel', ['#6fa8dc', '#e07fa8', '#7cc79a', '#f0ad60', '#a98ad8', '#5fc4c8', '#ec8b7c', '#b5c95a'], 'Lighter'),
+            sorbet   : srPaletteFromHexes('Sorbet Bright', ['#ff7f97', '#ffb02e', '#5fd08a', '#55b6f5', '#c07df0', '#f4d03f', '#30c9b8', '#ff8a65'], 'Lighter'),
+            candy    : srPaletteFromHexes('Cotton Candy', ['#f06fa0', '#6cc3f0', '#c586e0', '#7fd49a', '#ff9a76', '#82a8f2', '#f7a8c8', '#4fd1d9'], 'Lighter'),
+            // Darker palettes: deep, rich wedges.
+            ocean    : srPaletteFromHexes('Deep Ocean', ['#0b4f6c', '#4a2c8a', '#146c63', '#1d3a8a', '#0e7490', '#5b2a7e', '#0f6a4e', '#27408f'], 'Darker'),
+            ember    : srPaletteFromHexes('Ember & Ash', ['#7a1f1f', '#3f4a63', '#8a3b12', '#4f5870', '#6b1d3a', '#4a3a52', '#9a3412', '#2f3d5a'], 'Darker'),
+            jewel    : srPaletteFromHexes('Midnight Jewel', ['#4c1d95', '#064e3b', '#7f1d1d', '#1e3a8a', '#831843', '#115e59', '#78350f', '#3730a3'], 'Darker'),
+            // Holiday palettes.
+            christmas: srPaletteFromHexes('Christmas Lights', ['#c0392b', '#1e8449', '#d4a017', '#a93226', '#27ae60', '#b7791f', '#7b241c', '#196f3d'], 'Holiday'),
+            hanukkah : srPaletteFromHexes('Hanukkah Lights', ['#1d4ed8', '#7b8fb5', '#3b82f6', '#d4a017', '#1e3a8a', '#5a6f99', '#2563eb', '#b8860b'], 'Holiday'),
+            halloween: srPaletteFromHexes('Halloween Night', ['#e8590c', '#6d28d9', '#3d3a5c', '#65a30d', '#c2410c', '#7e22ce', '#3f6212', '#f59e0b'], 'Holiday'),
+            valentine: srPaletteFromHexes("Valentine's Day", ['#d6246e', '#f472b6', '#9f1239', '#fb7185', '#c026d3', '#e11d48', '#e879b9', '#831843'], 'Holiday'),
+            harvest  : srPaletteFromHexes('Harvest Table', ['#b45309', '#7c2d12', '#65a30d', '#a16207', '#9a3412', '#4d7c0f', '#c2410c', '#8a5a2b'], 'Holiday'),
+            newyear  : srPaletteFromHexes("New Year's Eve", ['#d4af37', '#34406b', '#8da2c4', '#1e2a4a', '#e0b84a', '#566a94', '#f0cd5c', '#44507a'], 'Holiday'),
+            july4    : srPaletteFromHexes('Independence Day', ['#b91c1c', '#1d4ed8', '#7d93bb', '#991b1b', '#1e40af', '#5b7098', '#dc2626', '#3b82f6'], 'Holiday')
         };
 
         /* ----- Script Roulette palette menu (all 3 wheels, or one wheel) ----- */
@@ -9121,10 +9139,15 @@ ${finalCheckRule(asFile)}`;
             const cur = srPaletteCurrent(target);
             const checkMark = '<i class="fa-solid fa-check ml-auto text-emerald-300 text-xs" aria-hidden="true"></i><span class="sr-only">(current)</span>';
             const rowCls = (on) => 'w-full flex items-center gap-2.5 px-2 py-1.5 rounded-xl text-left cursor-pointer ' + (on ? 'bg-slate-800 ring-1 ring-emerald-400/60' : 'hover:bg-slate-800/90 focus:bg-slate-800/90');
+            let lastGroup = '';
             const rows = Object.keys(WHEEL_COLOR_PALETTES).map(function (key) {
                 const p = WHEEL_COLOR_PALETTES[key];
                 const on = cur.key === key;
-                return '<button type="button" data-pal="' + key + '"' + (on ? ' aria-current="true"' : '') + ' class="' + rowCls(on) + '">' +
+                const head = p.group !== lastGroup
+                    ? '<div class="text-[10px] font-mono font-extrabold uppercase tracking-widest text-slate-500 px-2 pt-2 pb-0.5" role="presentation">' + esc(p.group) + '</div>'
+                    : '';
+                lastGroup = p.group;
+                return head + '<button type="button" data-pal="' + key + '"' + (on ? ' aria-current="true"' : '') + ' class="' + rowCls(on) + '">' +
                     srPaletteStrip(isArena ? arenaPaletteTextColors(p) : p.colors) + '<span class="text-xs font-display font-bold text-slate-100">' + esc(p.label) + '</span>' + (on ? checkMark : '') + '</button>';
             }).join('');
             const curLabel = cur.key === 'default' ? 'Default colors'
@@ -11506,6 +11529,58 @@ THE END`;
                 shaperLineEdits = Array.isArray(arr) ? arr.filter(e => e && typeof e.char === 'string' && typeof e.orig === 'string' && typeof e.dlg === 'string').slice(0, 2000) : [];
             } catch (e) { shaperLineEdits = []; }
         }
+        // Character descriptions edited in Stage 5 (the roster card or the Character Card pop-up) are remembered the same way, so re-shaping the notepad
+        // does not put the old description back. Each entry: { orig, desc } by character name = the description the notepad produces and the text you changed it to.
+        // An entry is dropped when the notepad now produces a different description (the script changed) or the character is gone.
+        let shaperBioEdits = {};
+        function shaperSaveBioEdits() { clubStoreSet(SUITE_KEYS.bioEdits, JSON.stringify(shaperBioEdits)); }
+        function shaperLoadBioEdits() {
+            try {
+                const o = JSON.parse(localStorage.getItem(SUITE_KEYS.bioEdits) || '{}');
+                shaperBioEdits = {};
+                if (o && typeof o === 'object' && !Array.isArray(o)) {
+                    Object.keys(o).slice(0, 500).forEach(k => {
+                        const e = o[k];
+                        if (e && typeof e.orig === 'string' && typeof e.desc === 'string') shaperBioEdits[k] = { orig: e.orig, desc: e.desc };
+                    });
+                }
+            } catch (e) { shaperBioEdits = {}; }
+        }
+        function shaperRecordBioEdit(charName, currentDesc, newDesc) {
+            if (!Object.prototype.hasOwnProperty.call(shaperBioEdits, charName) && !Object.keys(shaperBioEdits).length) shaperLoadBioEdits();
+            const prior = Object.prototype.hasOwnProperty.call(shaperBioEdits, charName) ? shaperBioEdits[charName] : null;
+            const orig = prior ? prior.orig : String(currentDesc || '');
+            if (newDesc === orig) delete shaperBioEdits[charName];
+            else shaperBioEdits[charName] = { orig, desc: newDesc };
+            shaperSaveBioEdits();
+        }
+        function shaperReapplyBioEdits() {
+            const outEl = document.getElementById('shaperOutputArea');
+            const names = Object.keys(shaperBioEdits);
+            if (!outEl || !names.length) return;
+            let text = outEl.value;
+            if (!text.trim()) { shaperBioEdits = {}; shaperSaveBioEdits(); return; }
+            const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            let changed = false, dropped = false;
+            names.forEach(name => {
+                const e = shaperBioEdits[name];
+                const re = new RegExp('^([ \\t]*\\d+\\.[ \\t]+' + esc(name) + '(?:[ \\t]*\\([^\\n]*?\\))?)(?:[ \\t]+-[ \\t]+([^\\n]*))?[ \\t]*$', 'm');
+                const m = re.exec(text);
+                if (!m) { delete shaperBioEdits[name]; dropped = true; return; }
+                const cur = (m[2] || '').trim();
+                if (cur === e.desc) return;
+                if (cur !== e.orig) { delete shaperBioEdits[name]; dropped = true; return; }
+                const line = m[1] + (e.desc ? ' - ' + e.desc : '');
+                text = text.slice(0, m.index) + line + text.slice(m.index + m[0].length);
+                changed = true;
+            });
+            if (dropped) shaperSaveBioEdits();
+            if (changed) outEl.value = text;
+            shaperDetectedChars.forEach(c => { if (Object.prototype.hasOwnProperty.call(shaperBioEdits, c.charName)) c.description = shaperBioEdits[c.charName].desc; });
+            if (changed) {
+                try { clubStoreSet(SUITE_KEYS.shapedScript, outEl.value); } catch (err) { /* the text is still in the box */ }
+            }
+        }
         function shaperLineEditNorm(t) { return String(t || '').replace(/\s+/g, ' ').trim(); }
         function shaperLineEditRegex(e) {
             const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -11567,6 +11642,7 @@ THE END`;
         function runScriptShaper(showNotification = false) {
             runScriptShaperCore(showNotification);
             shaperReapplyLineEdits();
+            shaperReapplyBioEdits();
         }
 
         function runScriptShaperCore(showNotification = false) {
@@ -14349,12 +14425,12 @@ THE END`;
                 items: [
                     ['purple', '1. Actor queue', 'Type actor handles separated by commas, or load a saved list with <span class="font-mono text-purple-200">Vault</span> and store one with <span class="font-mono text-purple-200">Save</span>. The shuffle icon mixes the order.'],
                     ['cyan', '2. Characters', 'They arrive from Stage 03. Add your own with the name box and <span class="font-mono text-cyan-200">Add</span>, or use <span class="font-mono text-cyan-200">Add Narrator</span> (it turns into Remove Narrator once the narrator is on the wheel). The small <span class="font-mono text-rose-300">x</span> on a character removes just that one from the wheel. <span class="font-mono text-cyan-200">Resync</span> rebuilds the list from the shaped script in Stage 03. The whole-cast role EVERYONE never goes on the wheel (it has no actor).'],
-                    ['rose', '3. Spin', '<span class="font-mono text-rose-300">Spin Character Wheel</span> lands on a character. With <span class="font-mono text-emerald-200">Auto-Pair ON</span> the next queued actor is assigned and that character leaves the wheel. <span class="font-mono text-amber-200">Random Pull</span> picks a random queued actor instead of the first in line. <span class="font-mono text-slate-200">Spin: Quick / Normal / Long</span> sets how long the wheel turns. The wheel works from the keyboard too: Tab to it, then Enter or Space.'],
+                    ['rose', '3. Spin', '<span class="font-mono text-rose-300">Spin Character Wheel</span> lands on a character. With <span class="font-mono text-emerald-200">Auto-Pair ON</span> the next queued actor is assigned and that character leaves the wheel. <span class="font-mono text-amber-200">Random Pull</span> (on to start with) picks a random queued actor instead of the first in line; turn it off to cast in queue order. <span class="font-mono text-amber-200">Doubling</span> keeps casting with the actors who have the fewest roles once the queue runs out. The three settings sit above the queue in this order: Auto-Pair, Random Pull, Doubling. <span class="font-mono text-slate-200">Spin: Quick / Normal / Long</span> sets how long the wheel turns. The wheel works from the keyboard too: Tab to it, then Enter or Space.'],
                     ['amber', 'By hand', 'Turn Auto-Pair off, type an actor into <span class="font-mono text-amber-200">Assign Actor</span> and press <span class="font-mono text-amber-200">Assign</span>. <span class="font-mono text-rose-300">Veto</span> rejects the result: if an actor was just paired, they go back to their place in the queue, the character goes back on the wheel, and the wheel spins again.'],
                     ['emerald', 'Undo', '<span class="font-mono text-emerald-200">Restore All</span> puts every character back on the wheel. <span class="font-mono text-emerald-200">Clear Cast</span> also removes all actor assignments. <span class="font-mono text-cyan-200">Undo</span> (or U) takes back the last pairing. Each row in the cast roster has <span class="font-mono text-cyan-200">Return to wheel</span> and a <span class="font-mono text-amber-200">Lock</span>: locked castings are left alone by Clear Cast, Restore All, Undo and Veto. <span class="font-mono text-slate-200">Clear Characters</span> and <span class="font-mono text-slate-200">Clear Queue</span> need a second click to confirm.'],
                     ['purple', 'Casting the rest', 'The line under the queue tells you whether your characters and actors add up. <span class="font-mono text-purple-200">Cast the rest</span> pairs every character still on the wheel with the queue in one go (one Undo takes the whole batch back). <span class="font-mono text-amber-200">Doubling</span> lets an actor take more than one role once the queue runs out: the actors with the fewest roles go first, and a <span class="font-mono text-amber-200">&times;2</span> tag shows who is doubling.'],
                     ['emerald', 'Queue chips & log', 'Every queued actor is a chip: the <span class="font-mono text-amber-200">bookmark</span> reserves them (spins and Cast the rest skip them), the <span class="font-mono text-slate-200">arrow</span> moves them to the front, the <span class="font-mono text-emerald-200">check</span> casts them as the landed character, and the <span class="font-mono text-rose-300">x</span> removes them. <span class="font-mono text-purple-200">Cast Card</span> makes a picture of the cast to download or copy as text. <span class="font-mono text-purple-200">Cast list (actors)</span> shows the finished cast as plain text: <span class="font-mono text-slate-200">With roles</span> adds the character names, <span class="font-mono text-slate-200">Copy</span> and <span class="font-mono text-slate-200">.txt</span> export it, and <span class="font-mono text-slate-200">Save to Vault</span> stores the actors as a list in your Actor Vault. The <span class="font-mono text-slate-200">Draw log</span> keeps a history of spins, vetoes, undos and locks.'],
-                    ['cyan', 'Extras', '<span class="font-mono text-cyan-200">Mask Names</span> hides character names on the wheel and in the landed banner (they show as ??????) until you switch it off. The banner-size button cycles Cozy, Roomy and Spacious. You can set a win sound, a palette and a custom color for the landed character.']
+                    ['cyan', 'Extras', '<span class="font-mono text-cyan-200">Mask Names</span> hides character names on the wheel and in the landed banner (they show as ??????) until you switch it off. The banner-size button cycles Cozy, Roomy and Spacious. You can set a win sound, a palette (Classic, Lighter, Darker and Holiday sets) and a custom color for the landed character. Wedge colors you pick are remembered until you change them.']
                 ]
             },
             arena: {
@@ -14368,7 +14444,7 @@ THE END`;
                     ['rose', 'Level meter', 'While <span class="font-mono text-rose-300">REC</span> is running a meter shows your input level. It turns amber when loud and red at the top, a CLIP warning shows, and you are told after the take if it clipped.'],
                     ['cyan', 'Find', '<span class="font-mono text-cyan-200">Ctrl/Cmd + F</span> (or the magnifier) searches names, cues, lines and act titles. Enter goes to the next match, Shift + Enter to the previous, Esc closes.'],
                     ['rose', 'Direction', 'Pick a preset or type a message, then <span class="font-mono text-rose-300">Direction</span> (or D) pops it up for everyone. The pencil edits presets and sounds. The floating <span class="font-mono text-rose-300">DM</span> button fires the loaded message.'],
-                    ['purple', 'Characters', 'Each cast card lets you assign an actor, <span class="font-mono text-purple-200">Edit Bio</span> and recolor the character. <span class="font-mono text-purple-200">Card</span> opens the character pop-up; use the arrow keys to move between characters. The first-line button opens that character\'s first line, where <span class="font-mono text-purple-200">Prev</span> / <span class="font-mono text-purple-200">Next</span> step through just their lines, <span class="font-mono text-purple-200">Ask for first line</span> pops up a message asking who wants it, and <span class="font-mono text-purple-200">Character Card</span> opens the card with a <span class="font-mono text-purple-200">Back to Line</span> button that returns you to the same spot. <span class="font-mono text-slate-200">Edit</span> on a line fixes its text, cue or actor, and your fixes are kept when the script is re-shaped in Stage 03.'],
+                    ['purple', 'Characters', 'Each cast card lets you assign an actor, <span class="font-mono text-purple-200">Edit Bio</span> (on the card or in the character pop-up; your change is kept) and recolor the character. <span class="font-mono text-purple-200">Card</span> opens the character pop-up; use the arrow keys to move between characters. The first-line button opens that character\'s first line, where <span class="font-mono text-purple-200">Prev</span> / <span class="font-mono text-purple-200">Next</span> step through just their lines, <span class="font-mono text-purple-200">Ask for first line</span> pops up a message asking who wants it, and <span class="font-mono text-purple-200">Character Card</span> opens the card with a <span class="font-mono text-purple-200">Back to Line</span> button that returns you to the same spot. <span class="font-mono text-slate-200">Edit</span> on a line fixes its text, cue or actor, and your fixes are kept when the script is re-shaped in Stage 03.'],
                     ['amber', 'Pop &amp; Sticky', '<span class="font-mono text-amber-200">Pop</span> cycles the pop-up size. <span class="font-mono text-amber-200">Sticky</span> turns the floating buttons at the bottom right on or off.'],
                     ['cyan', 'Audio', '<span class="font-mono text-cyan-200">SFX Board</span> (S) has six pads on keys 1-6; <span class="font-mono text-cyan-200">Music Bed</span> (M) plays backing tracks. 0 stops every pad.'],
                     ['emerald', 'Audience view', '<span class="font-mono text-emerald-200">Audience</span> (A) hides the header, toolbar, edit buttons and floating controls so only the script shows. Space and + / - still work. Move the mouse to bring back the exit button; Esc or A leaves.'],
@@ -15239,7 +15315,27 @@ ${chunks[idx]}`;
         const AR_MASK_LABEL = '??????';
         let arMaskNames = false;
         let arAutoPairNext = true;
-        let arRandomPullActor = false;
+        // Each Stage 4 wedge colour (picked with a palette, a swatch or the Inkwell) is remembered by character name, so it stays put through
+        // reloads, removing a character from the wheel and adding it back, and new scripts that reuse the name, until you change it.
+        let arWedgeColors = null;
+        function arWedgeColorsGet() {
+            if (arWedgeColors) return arWedgeColors;
+            arWedgeColors = {};
+            try {
+                const o = JSON.parse(localStorage.getItem(SUITE_KEYS.arWedgeColors) || '{}');
+                if (o && typeof o === 'object' && !Array.isArray(o)) {
+                    Object.keys(o).slice(0, 600).forEach(k => { if (typeof o[k] === 'string' && /^#[0-9a-fA-F]{6}$/.test(o[k])) arWedgeColors[k] = o[k].toLowerCase(); });
+                }
+            } catch (e) { arWedgeColors = {}; }
+            return arWedgeColors;
+        }
+        function arWedgeColorsSave() { try { clubStoreSet(SUITE_KEYS.arWedgeColors, JSON.stringify(arWedgeColors || {})); } catch (e) { /* storage unavailable */ } }
+        function arRememberWedgeColor(charName, hex) {
+            const m = arWedgeColorsGet();
+            if (/^#[0-9a-fA-F]{6}$/.test(hex || '')) m[charName] = hex.toLowerCase(); else delete m[charName];
+            arWedgeColorsSave();
+        }
+        let arRandomPullActor = true;   // Random Pull starts ON; the button in Stage 4 turns it off
         let arLandedRole = null;
         // Mask Names also hides the landed character's name in the pop-up banner and the Landed panel: it shows the same "??????" as the wheel slice did.
         let arLandedMaskNo = 0;
@@ -16008,7 +16104,7 @@ ${chunks[idx]}`;
                     desc: c.description || '',
                     isNarrator: c.isNarrator,
                     active: prev ? prev.active : true,
-                    color: prev ? prev.color : (chosenPal ? chosenPal.colors[i % chosenPal.colors.length] : AR_DEFAULT_COLORS[i % AR_DEFAULT_COLORS.length])
+                    color: prev ? prev.color : (arWedgeColorsGet()[c.charName] || (chosenPal ? chosenPal.colors[i % chosenPal.colors.length] : AR_DEFAULT_COLORS[i % AR_DEFAULT_COLORS.length]))
                 };
             });
         }
@@ -16567,6 +16663,7 @@ ${chunks[idx]}`;
         function arSetRoleColor(idx, hex) {
             if (!arRoles[idx]) return;
             arRoles[idx].color = hex;
+            arRememberWedgeColor(arRoles[idx].charName, hex);
             arDrawWheel();
             arRenderRolesList();
             const customInp = document.getElementById('arCustomInkwellInput');
@@ -16618,6 +16715,7 @@ ${chunks[idx]}`;
                 return;
             }
             arLandedRole.color = hex;
+            arRememberWedgeColor(arLandedRole.charName, hex);
             const customInp = document.getElementById('arCustomInkwellInput');
             if (customInp) customInp.value = hex;
             arDrawWheel();
@@ -16633,6 +16731,7 @@ ${chunks[idx]}`;
             if (paletteKey === 'default') {
                 arRoles.forEach((r, idx) => {
                     r.color = AR_DEFAULT_COLORS[idx % AR_DEFAULT_COLORS.length];
+                    arRememberWedgeColor(r.charName, '');
                 });
                 arDrawWheel();
                 arRenderRolesList();
@@ -16643,6 +16742,7 @@ ${chunks[idx]}`;
             if (!pal) return;
             arRoles.forEach((r, idx) => {
                 r.color = pal.colors[idx % pal.colors.length];
+                arRememberWedgeColor(r.charName, r.color);
             });
             arDrawWheel();
             arRenderRolesList();
@@ -17037,13 +17137,15 @@ ${chunks[idx]}`;
             if (disp) disp.classList.remove('hidden');
         }
 
-        function arenaSaveEditedRosterBio(event, rIdx) {
+        // Saves a character description typed in either place: the roster card on the page or the Character Card pop-up. `inputId` names the text box to read.
+        function arenaSaveEditedRosterBio(event, rIdx, inputId) {
             if (event) event.stopPropagation();
             const role = arenaCastRoster[rIdx];
-            const inp = document.getElementById(`arenaRosterBioInput-${rIdx}`);
+            const inp = document.getElementById(inputId || `arenaRosterBioInput-${rIdx}`);
             if (!role || !inp) return;
-            const newDesc = inp.value.trim();
+            const newDesc = inp.value.replace(/\s*[\r\n]+\s*/g, ' ').trim();   // a description is one line in the cast list
             const det = shaperDetectedChars.find(c => c.charName === role.charName);
+            shaperRecordBioEdit(role.charName, det ? det.description : role.desc, newDesc);
             if (det) det.description = newDesc;
             runScriptShaper(false);
             arenaParseAndRender();
@@ -17052,7 +17154,7 @@ ${chunks[idx]}`;
 
         function arenaSaveEditedPopupBio(rIdx) {
             const returnBlock = arenaCardReturnBlockIdx;
-            arenaSaveEditedRosterBio(null, rIdx);
+            arenaSaveEditedRosterBio(null, rIdx, 'arenaPopupBioInput');
             arenaOpenCastCardPopup(rIdx, returnBlock);
         }
 
@@ -38626,6 +38728,7 @@ ${shape}`;
                     if (fsel && fm && Array.from(fsel.options).some(o => o.value === fm)) fsel.value = fm;
                 } catch (e) { /* keep the default mode */ }
                 shaperLoadLineEdits();
+                shaperLoadBioEdits();
                 const savedActors = JSON.parse(localStorage.getItem(SUITE_KEYS.actorMap) || 'null');
                 if (savedActors && typeof savedActors === 'object') shaperActorAssignments = savedActors;
                 arLoadLocks();
