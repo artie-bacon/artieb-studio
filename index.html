@@ -1520,7 +1520,7 @@
                                 </div>
                             </div>
                         </div>
-                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-25 parse-chapter8</p>
+                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-25 title-case-colon</p>
                     </div>
                 </div>
 
@@ -12459,7 +12459,9 @@ THE END`;
                     const nameWords = name0Raw.split(/\s+/).length;
                     const repeatsAsCue = rawLines.filter((l, ix) => ix !== t0 && normalizeCanonicalCharKey(stripScreenplayExtension((shaperCleanLine(l, stripMarkdown, !keepSfxAsNarrator).match(inlineColonDialogueRegex) || [, ''])[1].trim())) === name0).length >= 1;
                     const nextIsHeading = Boolean(next0) && (actRegex.test(next0) || castHeaderRegex.test(next0) || screenplayMetaRegex.test(next0) || bylineRegex.test(next0));
-                    const nameLooksTitle = shaperIsAllCaps(name0Raw) || /^\d/.test(name0Raw) || (nameWords >= 2 && looksTitleCaseText(name0Raw));
+                    // "Protocol: LEVEL ZERO" over a "CHAPTER EIGHT ..." line is a title and subtitle in any letter case, not a character named Protocol:
+                    // a short label (up to 4 words) counts when the next line is clearly a heading and the name never speaks as a cue elsewhere.
+                    const nameLooksTitle = shaperIsAllCaps(name0Raw) || /^\d/.test(name0Raw) || (nameWords >= 2 && looksTitleCaseText(name0Raw)) || (nextIsHeading && nameWords <= 4 && /^\p{L}/u.test(name0Raw));
                     const noSentenceEnd = !/[.!?]["”']?$/.test(sub);
                     const allCapsSub = shaperIsAllCaps(sub.replace(/\([^)]*\)/g, ' ')) && subWords <= 10 && noSentenceEnd;
                     const titleCaseSub = subWords >= 2 && subWords <= 10 && noSentenceEnd && looksTitleCaseText(sub);
