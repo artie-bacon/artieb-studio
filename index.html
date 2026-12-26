@@ -605,6 +605,13 @@
         .config-glow-rose { box-shadow: 0 0 18px -5px rgba(251, 113, 133, 0.25), inset 0 0 10px -6px rgba(251, 113, 133, 0.22); }
         .glow-master { box-shadow: 0 0 35px -5px rgba(168, 85, 247, 0.55), 0 10px 25px -5px rgba(0, 0, 0, 0.75); }
         .actor-wheel-glow { box-shadow: 0 0 32px -4px rgba(168, 85, 247, 0.35), inset 0 0 18px -6px rgba(168, 85, 247, 0.28); }
+        /* Stage 4 wheel panel: border, glow, purple text and borders, the landed-character card, banner and Spin button follow the chosen palette (purple when none). */
+        .ar-card-pal { border-color: rgb(var(--pa) / 0.6) !important; box-shadow: 0 0 32px -4px rgb(var(--pa) / 0.42), inset 0 0 18px -6px rgb(var(--pa) / 0.32) !important; }
+        .ar-card-pal :is([class*="text-purple-"], [class*="text-fuchsia-"]) { color: var(--pl) !important; }
+        .ar-card-pal [class*="border-purple-"] { border-color: rgb(var(--pa) / 0.6) !important; }
+        .ar-card-pal #arSpinBtnLabel { background-image: linear-gradient(90deg, var(--pd), rgb(var(--pa)) 50%, var(--pl)) !important; }
+        .ar-card-pal #arSpinBtnLabel:hover { filter: brightness(1.12); }
+        .ar-card-pal #arWinnerBannerCard { border-color: rgb(var(--pa)) !important; box-shadow: 0 0 40px rgb(var(--pa) / 0.55) !important; }
 
         /* Stage 1 primary button: the same cyan / purple / rose colors, but raised, glossy and clearly the main action. (No animated sweep, by request.) */
         .spin-all-cta {
@@ -1520,7 +1527,7 @@
                                 </div>
                             </div>
                         </div>
-                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-25 xmas-no-yellow</p>
+                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-26 ar-card-pal</p>
                     </div>
                 </div>
 
@@ -16468,11 +16475,13 @@ ${chunks[idx]}`;
             arPanelAccent = acc;
             const ptrEl = document.getElementById('arWheelPointer');
             const stage = ptrEl && ptrEl.parentElement;
-            if (stage) {
-                stage.classList.toggle('ar-pal', !!acc);
-                if (acc) { stage.style.setProperty('--pa', acc.pa); stage.style.setProperty('--pl', acc.pl); stage.style.setProperty('--pd', acc.pd); }
-                else { stage.style.removeProperty('--pa'); stage.style.removeProperty('--pl'); stage.style.removeProperty('--pd'); }
-            }
+            const card = stage && stage.closest('section');
+            [stage, card].forEach((el, k) => {
+                if (!el) return;
+                el.classList.toggle(k ? 'ar-card-pal' : 'ar-pal', !!acc);
+                if (acc) { el.style.setProperty('--pa', acc.pa); el.style.setProperty('--pl', acc.pl); el.style.setProperty('--pd', acc.pd); }
+                else { el.style.removeProperty('--pa'); el.style.removeProperty('--pl'); el.style.removeProperty('--pd'); }
+            });
         }
         function arDrawWheel() {
             const canvas = document.getElementById('arWheelCanvas');
