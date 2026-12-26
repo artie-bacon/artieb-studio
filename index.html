@@ -1520,7 +1520,7 @@
                                 </div>
                             </div>
                         </div>
-                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-25 cold-title</p>
+                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-25 cold-lines</p>
                     </div>
                 </div>
 
@@ -17504,13 +17504,11 @@ ${chunks[idx]}`;
         }
 
         // Saves a character description typed in either place: the roster card on the page or the Character Card pop-up. `inputId` names the text box to read.
-        // The stock description given to a role that has none, and the text shown in its place (the script or book title).
+        // The stock description given to a role that has none, and the text shown in its place (its line count).
         function arenaIsStockDesc(d) { return /^cold-read character role\.?$/i.test(String(d || '').trim()); }
         function arenaRoleDescShown(r) {
             if (!r) return '';
             if (r.descShown) return r.descShown;
-            // Stage 4 roles come straight from the shaper, so they use the shaper's title.
-            if (!r.isNarrator && arenaIsStockDesc(r.desc) && typeof shaperLastTitle === 'string' && shaperLastTitle.trim()) return shaperLastTitle.trim().toUpperCase();
             return r.desc || '';
         }
 
@@ -17520,7 +17518,7 @@ ${chunks[idx]}`;
             const inp = document.getElementById(inputId || `arenaRosterBioInput-${rIdx}`);
             if (!role || !inp) return;
             const newDesc = inp.value.replace(/\s*[\r\n]+\s*/g, ' ').trim();   // a description is one line in the cast list
-            if (role.descShown && newDesc === role.descShown) {   // untouched title shown in place of the stock line: nothing to save
+            if (role.descShown && newDesc === role.descShown) {   // untouched line count shown in place of the stock line: nothing to save
                 arenaCancelEditingRosterBio(null, rIdx);
                 showToast('Bio unchanged.', 'info');
                 return;
@@ -18065,9 +18063,12 @@ ${chunks[idx]}`;
                 ...rosterList.filter(r => r.isNarrator)
             ].map((r, idx) => ({ ...r, num: idx + 1 }));
 
-            // A cast line that only carries the stock "Cold-read character role." shows the script or book title instead (the script text itself is left alone).
-            const stockTitle = String(scriptTitle || '').trim();
-            if (stockTitle) sortedRoster.forEach(r => { if (arenaIsStockDesc(r.desc)) r.descShown = stockTitle; });
+            // A cast line that only carries the stock "Cold-read character role." shows how many lines the character speaks instead (the script text itself is left alone).
+            sortedRoster.forEach(r => {
+                if (!arenaIsStockDesc(r.desc)) return;
+                const n = blocks.filter(b => b.type === 'turn' && (b.charName === r.charName || b.charName.split(/\s*\/\s*/).includes(r.charName))).length;
+                r.descShown = `${n} ${n === 1 ? 'line' : 'lines'}`;
+            });
 
             arenaCastRoster = sortedRoster;
             arenaBlocks = blocks;
@@ -25763,7 +25764,7 @@ ${chunks[idx]}`;
                     )).length;
                     bioTitle.textContent = selectedChar;
                     bioTitle.style.color = (roleObj && roleObj.hex) ? roleObj.hex : '#7dd3fc';
-                    bioDesc.textContent = (roleObj && roleObj.desc) ? arenaRoleDescShown(roleObj) : 'Audition side character.';
+                    bioDesc.textContent = (roleObj && roleObj.desc) ? roleObj.desc : 'Audition side character.';
                     linePill.textContent = `${lineCount} ${lineCount === 1 ? 'line' : 'lines'}`;
                     bioBar.classList.remove('hidden');
                 } else {
