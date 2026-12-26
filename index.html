@@ -1520,7 +1520,7 @@
                                 </div>
                             </div>
                         </div>
-                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-25 bb-segments</p>
+                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-25 parse-chapter8</p>
                     </div>
                 </div>
 
@@ -11558,6 +11558,30 @@ THE END`;
                 break;
             }
 
+            // Running page headers/footers from a PDF or word-processor copy ("CHAPTER EIGHT | 7", "MY SCRIPT • 12", "14 | MY SCRIPT"): when the same label repeats
+            // with page numbers, those lines are not dialogue, so drop them instead of letting them be glued onto the line above.
+            {
+                const footerRe = /^\s*(?:(\S.{0,58}?)\s*[|•·]\s*(?:page\s*)?(\d{1,4})|(?:page\s*)?(\d{1,4})\s*[|•·]\s*(\S.{0,58}?))\s*$/i;
+                const seenLabels = new Map();
+                lines.forEach(l => {
+                    const m = l.match(footerRe);
+                    if (!m) return;
+                    const label = (m[1] || m[4] || '').trim().toUpperCase();
+                    const num = m[2] || m[3];
+                    if (!label || /^\d+$/.test(label)) return;
+                    if (!seenLabels.has(label)) seenLabels.set(label, new Set());
+                    seenLabels.get(label).add(num);
+                });
+                const repeated = new Set([...seenLabels].filter(([, nums]) => nums.size >= 2).map(([k]) => k));
+                if (repeated.size) {
+                    lines = lines.filter(l => {
+                        const m = l.match(footerRe);
+                        if (!m) return true;
+                        return !repeated.has((m[1] || m[4] || '').trim().toUpperCase());
+                    });
+                }
+            }
+
             lines = shaperNormalizeCueSyntax(lines);
 
             const structuralLineRegex = /^(?:(?:\d+\.?|[-*•])\s*[\p{L}\p{N}]|[\p{L}\p{N}][\p{L}\p{M}\p{N}\s.'’\/\\#&-]{0,60}(?:\s*\([^)]+\))?\s*(?::|[-—–])?\s*$|\p{L}[\p{L}\p{M}\p{N}.'’-]+(?:\s+\p{L}[\p{L}\p{M}\p{N}.'’-]+){0,2}\s*:|(?:ACT|SCENE|EPISODE|CHAPTER|CAST|TITLE|THE END|SCENE START|SCENE END)\b|(?:INT\.|EXT\.|INT\.\/EXT\.|EXT\.\/INT\.|I\/E\.)\s+|[\[\(])/iu;
@@ -13082,8 +13106,11 @@ THE END`;
                         const resolvedCand = resolveKnownCharacter(rawCand);
                         const wordCount = rawCand.split(/\s+/).length;
                         const isUpperCand = rawCand === rawCand.toUpperCase() && /\p{L}/u.test(rawCand);
-                        const isKnownCand = knownCharacters.has(resolvedCand) || resolvedCand.includes(' / ');
                         const isPeriodDelimited = !seg.includes(':') && !/\s+[-—–]\s+/.test(seg);
+                        // "Kael and Mora" counts as two speakers, but a wrapped line of ordinary prose that happens to read "ground and clearly under threat. I want you to..."
+                        // must not: for a period-delimited start the pair needs ALL-CAPS or names that are already in the cast.
+                        const isDualKnown = resolvedCand.includes(' / ') && (!isPeriodDelimited || isUpperCand || resolvedCand.split(' / ').every(pt => knownCharacters.has(pt.trim())));
+                        const isKnownCand = knownCharacters.has(resolvedCand) || isDualKnown;
                         // A cue on its own line is waiting for its words: a line that begins "Juno. Look at me." under "SOL" is what SOL says,
                         // not a new cue for Juno. Only an ALL-CAPS "NAME: ..." can still start a new turn there.
                         const pendingStackedCue = Boolean(currentTurn && currentTurn.isExplicitTurn && Array.isArray(currentTurn.lines) && currentTurn.lines.length === 0);
@@ -17778,6 +17805,9 @@ ${chunks[idx]}`;
             const castEntryRegex = /^(\d+)\.\s+([A-Z0-9][A-Z0-9\s.'’\/\\&-]{0,48}?)(?:\s*\(([^)]+)\))?(?:\s+[-—–]\s+(.*))?$/;
             const speakerRegex = /^([A-Z0-9][A-Z0-9\s.'’\/\\&-]{0,48}?)(?:\s*\(([^)]+)\))?\s*$/;
             const hasDeclaredCastHeader = lines.some(l => /^Cast of Characters\s*\(\d+\)\s*:?$/i.test(l.trim()));
+            // Role names that contain a dash ("MICHAEL - NARRATION") also stand alone as cue lines in the body. That is how a cast line
+            // "1. MICHAEL - NARRATION - Cold-read character role." is told apart from "NAME - description".
+            const dashedCueLabels = new Set(lines.map(l => l.trim()).filter(l => /^[A-Z0-9][A-Z0-9\s.'’\/\\&-]{0,48}$/.test(l) && /\s[-—–]\s/.test(l) && !/^\d+\./.test(l)));
             const hasDeclaredActHeader = lines.some(l => actHeaderRegex.test(l.trim()));
 
             function registerRole(rawName, actorHint = '', descHint = '') {
@@ -17852,7 +17882,18 @@ ${chunks[idx]}`;
                 if (!inBody) {
                     const castMatch = trimmed.match(castEntryRegex);
                     if (castMatch) {
-                        const roleObj = registerRole(castMatch[2], castMatch[3] || '', castMatch[4] || '');
+                        let castName = castMatch[2], castDesc = castMatch[4] || '';
+                        if (dashedCueLabels.size && !castMatch[3]) {
+                            const rest = trimmed.replace(/^\d+\.\s+/, '');
+                            const dashRe = /\s[-—–]\s/g;
+                            let dm, bestEnd = -1, bestStart = -1;
+                            while ((dm = dashRe.exec(rest))) {
+                                if (dashedCueLabels.has(rest.slice(0, dm.index).trim())) { bestEnd = dm.index; bestStart = dm.index + dm[0].length; }
+                            }
+                            if (bestEnd > 0) { castName = rest.slice(0, bestEnd).trim(); castDesc = rest.slice(bestStart).trim(); }
+                            else if (dashedCueLabels.has(rest.trim())) { castName = rest.trim(); castDesc = ''; }
+                        }
+                        const roleObj = registerRole(castName, castMatch[3] || '', castDesc);
                         lastRegisteredRole = roleObj;
                         collectingCastDesc = true;
                         continue;
@@ -17871,6 +17912,10 @@ ${chunks[idx]}`;
                 if (speakerMatch && /\.$/.test(speakerMatch[1].trim()) && !rosterMap.has(speakerMatch[1].trim().toUpperCase())) speakerMatch = null;
                 // Poetry: right under a speaker line, an ALL-CAPS line of verse is verse, unless it is a declared cast name.
                 if (speakerMatch && currentTurn && currentTurn.dialogueLines.length === 0 && !rosterMap.has(speakerMatch[1].trim().toUpperCase()) && arenaIsPoetry()) speakerMatch = null;
+                // With a declared cast list, an ALL-CAPS line straight under a cue that is not in the cast is what that role says
+                // ("NARRATOR" then "LEVEL ZERO" is the narrator reading the title), not a new role.
+                if (speakerMatch && inBody && hasDeclaredCastHeader && rosterList.length > 0 && currentTurn && currentTurn.dialogueLines.length === 0 && !rosterMap.has(speakerMatch[1].trim().toUpperCase())
+                    && !/\(/.test(trimmed) && !/\s\/\s/.test(trimmed)) speakerMatch = null;
 
                 if (!inBody && rosterList.length === 0 && blocks.length === 0 && !currentTurn && !isCue) {
                     const nextNonEmpty = (() => {
