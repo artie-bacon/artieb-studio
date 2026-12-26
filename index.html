@@ -560,6 +560,14 @@
         .sr-pal [class^="glow-purple"],
         .sr-pal [class*=" glow-rose"]:not([class*="wheel-glow-"]),
         .sr-pal [class^="glow-rose"] { box-shadow: 0 0 32px -4px rgb(var(--pa) / 0.5), inset 0 0 18px -6px rgb(var(--pa) / 0.42) !important; }
+        /* Big Banner: the outer frame is split in three, each third in the same color as that wheel's top bar (cyan / purple / rose, or the wheel's palette accent). */
+        #srBigBanner { position: relative; border-width: 0 !important; }
+        #srBigBanner::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 0 2px 2px 2px; pointer-events: none; z-index: 3;
+            background: linear-gradient(90deg, rgb(var(--bb0, 34 211 238) / 0.85) 0 33.334%, rgb(var(--bb1, 192 132 252) / 0.85) 33.334% 66.667%, rgb(var(--bb2, 251 113 133) / 0.85) 66.667% 100%);
+            -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+        #srBigBanner > div:nth-child(1) > .h-1 { background-color: rgb(var(--bb0, 34 211 238) / 0.85) !important; }
+        #srBigBanner > div:nth-child(2) > .h-1 { background-color: rgb(var(--bb1, 192 132 252) / 0.85) !important; }
+        #srBigBanner > div:nth-child(3) > .h-1 { background-color: rgb(var(--bb2, 251 113 133) / 0.85) !important; }
         #srBigBanner.sr-pal-bb { border-color: rgb(var(--pa) / 0.6) !important; }
         #srBigBannerBtn.sr-pal-bb { border-color: rgb(var(--pa) / 0.6) !important; color: var(--pl) !important; }
         :is(.sr-pal, .ar-pal, .cs-pal) .wheel-pointer stop:nth-child(1) { stop-color: var(--pl); }
@@ -1512,7 +1520,7 @@
                                 </div>
                             </div>
                         </div>
-                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-25 bulk-palette-btn</p>
+                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-25 bb-segments</p>
                     </div>
                 </div>
 
@@ -9482,7 +9490,15 @@ ${finalCheckRule(asFile)}`;
                 });
                 try { srDrawWheel(i); } catch (e) { /* wheel draws again on its next update */ }
             });
-            // The Big Banner's outer border (and its toggle button) take the palette color only while all three wheels use the same palette.
+            // Big Banner frame: each third takes its own wheel's color (palette accent, or the default cyan / purple / rose).
+            try {
+                const bbEl = document.getElementById('srBigBanner');
+                if (bbEl) {
+                    const defs = ['34 211 238', '192 132 252', '251 113 133'];
+                    [0, 1, 2].forEach(i => bbEl.style.setProperty('--bb' + i, srPanelAccents[i] ? srPanelAccents[i].pa : defs[i]));
+                }
+            } catch (e) { /* cosmetic */ }
+            // The Big Banner's toggle button takes the palette color only while all three wheels use the same palette.
             const same = wheelKeys[0] && wheelKeys[0] === wheelKeys[1] && wheelKeys[1] === wheelKeys[2];
             const bbAcc = same ? srAccentFor(0, wheelKeys[0]) : null;
             const bbSig = bbAcc ? bbAcc.pa + '|' + bbAcc.pl : '';
