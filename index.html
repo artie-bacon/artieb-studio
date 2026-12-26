@@ -1520,7 +1520,7 @@
                                 </div>
                             </div>
                         </div>
-                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-25 title-case-colon</p>
+                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-25 parse-chapter6</p>
                     </div>
                 </div>
 
@@ -11580,6 +11580,31 @@ THE END`;
                         return !repeated.has((m[1] || m[4] || '').trim().toUpperCase());
                     });
                 }
+            }
+
+            // A scene/act heading that a PDF or word processor wrapped onto a second line ("Scene 7 - First security checkpoint -" / "Identification",
+            // "Scene 1 - White training room - Computer" / "Interface introduction") is one heading: join the short, unpunctuated fragment to it
+            // when it sits straight above a cue (an ALL-CAPS line) or a blank line, so the fragment is not mistaken for a speaker or for narration.
+            {
+                const hdrRe = /^(?:ACT|SCENE|EPISODE|CHAPTER|PART)\s+[A-Za-z0-9IVX]+\s*[:—–-]\s*\S/i;
+                const isCapsLine = (t) => t === t.toUpperCase() && /\p{L}/u.test(t);
+                const joined = [];
+                for (let i = 0; i < lines.length; i++) {
+                    const h = String(lines[i] || '').trim();
+                    const nx = String(lines[i + 1] === undefined ? '' : lines[i + 1]).trim();
+                    const nn = String(lines[i + 2] === undefined ? '' : lines[i + 2]).trim();
+                    const hdrLooksCutOff = h.length >= 32 || /[-–—,]$/.test(h) || /\b(?:the|a|an|and|of|to|in|on|at|for|with)$/i.test(h);
+                    const fragWords = nx ? nx.split(/\s+/).length : 0;
+                    if (hdrRe.test(h) && !/[.!?:…"”]$/.test(h) && hdrLooksCutOff && nx && fragWords <= 7 && nx.length <= 60
+                        && !hdrRe.test(nx) && !isCapsLine(nx) && !/[.!?:…"”]$/.test(nx) && !/^[\[(]/.test(nx) && !/:\s*\S/.test(nx)
+                        && (!nn || isCapsLine(nn) || hdrRe.test(nn))) {
+                        joined.push(`${h} ${nx}`);
+                        i++;
+                        continue;
+                    }
+                    joined.push(lines[i]);
+                }
+                lines = joined;
             }
 
             lines = shaperNormalizeCueSyntax(lines);
