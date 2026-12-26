@@ -1520,7 +1520,7 @@
                                 </div>
                             </div>
                         </div>
-                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-25 parse-chapter6</p>
+                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-25 cold-title</p>
                     </div>
                 </div>
 
@@ -16560,7 +16560,7 @@ ${chunks[idx]}`;
                     const titleEl = document.getElementById('arLandedRoleTitle');
                     const descEl = document.getElementById('arLandedRoleDesc');
                     if (titleEl) titleEl.textContent = arLandedDisplayName();
-                    if (descEl) descEl.textContent = winner.desc || 'Cold-read character role.';
+                    if (descEl) descEl.textContent = arenaRoleDescShown(winner) || 'Cold-read character role.';
 
                     const banner = document.getElementById('arWinnerBanner');
                     const bTitle = document.getElementById('arBannerRoleTitle');
@@ -16568,7 +16568,7 @@ ${chunks[idx]}`;
                     const bBadge = document.getElementById('arBannerAssignedBadge');
                     const bBadgeTxt = document.getElementById('arBannerAssignedText');
                     if (bTitle) bTitle.textContent = arLandedDisplayName();
-                    if (bDesc) bDesc.textContent = winner.desc || 'Cold-read character role.';
+                    if (bDesc) bDesc.textContent = arenaRoleDescShown(winner) || 'Cold-read character role.';
 
                     const queue = arGetQueueActors();
                     let pullIdx = -1, nextActor = '', doubled = false;
@@ -16606,7 +16606,7 @@ ${chunks[idx]}`;
                     arRenderAssignedCast();
                     arUpdateWheelA11y();
                     const paired = shaperActorAssignments[winner.charName];
-                    arAnnounce(`${spinName} landed.${winner.desc ? ' ' + winner.desc : ''}${paired && arAutoPairNext ? ' Cast as ' + paired + '.' : ''}`);
+                    arAnnounce(`${spinName} landed.${arenaRoleDescShown(winner) ? ' ' + arenaRoleDescShown(winner) : ''}${paired && arAutoPairNext ? ' Cast as ' + paired + '.' : ''}`);
                 }
             }
             requestAnimationFrame(animate);
@@ -17504,12 +17504,27 @@ ${chunks[idx]}`;
         }
 
         // Saves a character description typed in either place: the roster card on the page or the Character Card pop-up. `inputId` names the text box to read.
+        // The stock description given to a role that has none, and the text shown in its place (the script or book title).
+        function arenaIsStockDesc(d) { return /^cold-read character role\.?$/i.test(String(d || '').trim()); }
+        function arenaRoleDescShown(r) {
+            if (!r) return '';
+            if (r.descShown) return r.descShown;
+            // Stage 4 roles come straight from the shaper, so they use the shaper's title.
+            if (!r.isNarrator && arenaIsStockDesc(r.desc) && typeof shaperLastTitle === 'string' && shaperLastTitle.trim()) return shaperLastTitle.trim().toUpperCase();
+            return r.desc || '';
+        }
+
         function arenaSaveEditedRosterBio(event, rIdx, inputId) {
             if (event) event.stopPropagation();
             const role = arenaCastRoster[rIdx];
             const inp = document.getElementById(inputId || `arenaRosterBioInput-${rIdx}`);
             if (!role || !inp) return;
             const newDesc = inp.value.replace(/\s*[\r\n]+\s*/g, ' ').trim();   // a description is one line in the cast list
+            if (role.descShown && newDesc === role.descShown) {   // untouched title shown in place of the stock line: nothing to save
+                arenaCancelEditingRosterBio(null, rIdx);
+                showToast('Bio unchanged.', 'info');
+                return;
+            }
             const det = shaperDetectedChars.find(c => c.charName === role.charName);
             shaperRecordBioEdit(role.charName, det ? det.description : role.desc, newDesc);
             if (det) det.description = newDesc;
@@ -18050,6 +18065,10 @@ ${chunks[idx]}`;
                 ...rosterList.filter(r => r.isNarrator)
             ].map((r, idx) => ({ ...r, num: idx + 1 }));
 
+            // A cast line that only carries the stock "Cold-read character role." shows the script or book title instead (the script text itself is left alone).
+            const stockTitle = String(scriptTitle || '').trim();
+            if (stockTitle) sortedRoster.forEach(r => { if (arenaIsStockDesc(r.desc)) r.descShown = stockTitle; });
+
             arenaCastRoster = sortedRoster;
             arenaBlocks = blocks;
             arenaTurnIndices = blocks.map((b, idx) => b.type === 'turn' ? idx : -1).filter(idx => idx !== -1);
@@ -18126,7 +18145,7 @@ ${chunks[idx]}`;
                             </div>
                         </div>
                         <div class="flex-1 min-w-0">
-                            <p id="arenaRosterBioDisplay-${rIdx}" class="font-semibold text-sm sm:text-lg md:text-xl lg:text-2xl text-slate-100 leading-relaxed">${escapeHtml(role.desc)}</p>
+                            <p id="arenaRosterBioDisplay-${rIdx}" class="font-semibold text-sm sm:text-lg md:text-xl lg:text-2xl text-slate-100 leading-relaxed">${escapeHtml(arenaRoleDescShown(role))}</p>
                             <div id="arenaRosterBioEditor-${rIdx}" onclick="event.stopPropagation()" class="hidden space-y-2.5 cursor-default">
                                 <label class="block text-[10px] font-mono uppercase tracking-wider text-slate-400">Character Description (Ctrl/Cmd + Enter to Save)</label>
                                 <textarea id="arenaRosterBioInput-${rIdx}"
@@ -18134,7 +18153,7 @@ ${chunks[idx]}`;
                                     rows="3"
                                     oninput="this.style.height='auto'; this.style.height=(this.scrollHeight+4)+'px';"
                                     onkeydown="if((event.ctrlKey||event.metaKey)&&event.key==='Enter'){ event.preventDefault(); arenaSaveEditedRosterBio(event, ${rIdx}); } else if(event.key==='Escape'){ event.preventDefault(); arenaCancelEditingRosterBio(event, ${rIdx}); }"
-                                    class="w-full bg-studio-950 border border-cyan-400/70 focus:border-cyan-300 rounded-xl p-3 text-base sm:text-lg text-white leading-relaxed focus:outline-none resize-y">${escapeHtml(role.desc)}</textarea>
+                                    class="w-full bg-studio-950 border border-cyan-400/70 focus:border-cyan-300 rounded-xl p-3 text-base sm:text-lg text-white leading-relaxed focus:outline-none resize-y">${escapeHtml(arenaRoleDescShown(role))}</textarea>
                                 <div class="flex items-center justify-end gap-2">
                                     <button type="button" onclick="arenaCancelEditingRosterBio(event, ${rIdx})" class="px-3 py-1.5 rounded-xl bg-studio-950 hover:bg-slate-800 text-slate-300 border border-slate-700 text-xs font-mono font-bold uppercase transition cursor-pointer">
                                         Cancel
@@ -18594,7 +18613,7 @@ ${chunks[idx]}`;
                     </div>
                     <div id="arenaPopupBioReadView">
                         <p class="${descSize} text-slate-100 font-medium">
-                            ${escapeHtml(role.desc)}
+                            ${escapeHtml(arenaRoleDescShown(role))}
                         </p>
                     </div>
                     <div id="arenaPopupBioEditView" class="hidden space-y-4">
@@ -18603,7 +18622,7 @@ ${chunks[idx]}`;
                             <textarea id="arenaPopupBioInput"
                                 rows="4"
                                 onkeydown="if((event.ctrlKey||event.metaKey)&&event.key==='Enter'){ event.preventDefault(); arenaSaveEditedPopupBio(${rosterIdx}); } else if(event.key==='Escape'){ event.preventDefault(); document.getElementById('arenaPopupBioEditView').classList.add('hidden'); document.getElementById('arenaPopupBioReadView').classList.remove('hidden'); }"
-                                class="w-full bg-studio-950 border border-cyan-400/70 focus:border-cyan-300 rounded-2xl p-4 text-lg sm:text-2xl text-white leading-relaxed focus:outline-none resize-y">${escapeHtml(role.desc)}</textarea>
+                                class="w-full bg-studio-950 border border-cyan-400/70 focus:border-cyan-300 rounded-2xl p-4 text-lg sm:text-2xl text-white leading-relaxed focus:outline-none resize-y">${escapeHtml(arenaRoleDescShown(role))}</textarea>
                         </div>
                         <div class="flex items-center justify-end gap-2.5">
                             <button type="button"
@@ -25744,7 +25763,7 @@ ${chunks[idx]}`;
                     )).length;
                     bioTitle.textContent = selectedChar;
                     bioTitle.style.color = (roleObj && roleObj.hex) ? roleObj.hex : '#7dd3fc';
-                    bioDesc.textContent = (roleObj && roleObj.desc) ? roleObj.desc : 'Audition side character.';
+                    bioDesc.textContent = (roleObj && roleObj.desc) ? arenaRoleDescShown(roleObj) : 'Audition side character.';
                     linePill.textContent = `${lineCount} ${lineCount === 1 ? 'line' : 'lines'}`;
                     bioBar.classList.remove('hidden');
                 } else {
@@ -25895,7 +25914,7 @@ ${chunks[idx]}`;
                 body.innerHTML = `<div class="text-xs font-mono text-slate-400">${one ? 'SELECTED CHARACTER' : `${roles.length} SELECTED CHARACTERS`}</div>` + roles.map(role => `
                     <div class="space-y-2 ${one ? '' : 'rounded-2xl bg-studio-950/70 border border-slate-700/80 p-4 sm:p-5'}">
                         <h3 style="color:${role.hex || '#38bdf8'};" class="font-display font-extrabold ${one ? 'text-2xl sm:text-4xl' : 'text-xl sm:text-2xl'} uppercase">${escapeHtml(role.charName)}</h3>
-                        <p class="${one ? 'text-base sm:text-xl' : 'text-sm sm:text-base'} text-slate-100 leading-relaxed">${escapeHtml(role.desc)}</p>
+                        <p class="${one ? 'text-base sm:text-xl' : 'text-sm sm:text-base'} text-slate-100 leading-relaxed">${escapeHtml(arenaRoleDescShown(role))}</p>
                     </div>
                 `).join('');
                 return;
@@ -25909,7 +25928,7 @@ ${chunks[idx]}`;
                     <div class="text-xs font-mono text-slate-400">CHARACTER #${role.num} OF ${arenaCastRoster.length}</div>
                     <h3 style="color:${role.hex || '#38bdf8'};" class="font-display font-extrabold text-2xl sm:text-4xl uppercase">${escapeHtml(role.charName)}</h3>
                 </div>
-                <p class="text-base sm:text-xl text-slate-100 leading-relaxed">${escapeHtml(role.desc)}</p>
+                <p class="text-base sm:text-xl text-slate-100 leading-relaxed">${escapeHtml(arenaRoleDescShown(role))}</p>
             `;
         }
 
