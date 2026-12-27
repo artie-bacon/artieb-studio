@@ -761,11 +761,15 @@
         @media (pointer: coarse) { #arenaFloatingActionStack button { min-height: 44px; } }
         .arena-tb-phone { display: none; }
         @media (min-width: 768px) { #arenaStickyToolbar.tb-desk-hidden > div > #arenaTbControls { display: none; } }
-        #arenaTbControls { transition: opacity .14s ease; }
-        #arenaStickyToolbar.tb-desk-fading #arenaTbControls { opacity: 0; }
-        @keyframes arTbDeskIn { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+        #arenaTbControls { transition: opacity .2s ease; }
+        #arenaStickyToolbar.tb-desk-fading #arenaTbControls { opacity: 0; transition-duration: .11s; }
+        /* Showing the controls again: the compact tools fade out first instead of vanishing. */
+        @media (min-width: 768px) {
+            #arenaStickyToolbar.tb-desk-leaving #arenaTbDeskExtras, #arenaStickyToolbar.tb-desk-leaving #arenaTbDeskRecSlot > *, #arenaStickyToolbar.tb-desk-leaving #arenaTbDeskCount, #arenaStickyToolbar.tb-desk-leaving #arenaTbDeskPlayWrap { animation: none !important; opacity: 0; transition: opacity .1s ease; }
+        }
+        @keyframes arTbDeskIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
         @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
-            #arenaStickyToolbar.tb-desk-hidden #arenaTbDeskExtras, #arenaStickyToolbar.tb-desk-hidden #arenaTbDeskRecSlot > * { animation: arTbDeskIn .24s ease-out both; }
+            #arenaStickyToolbar.tb-desk-hidden #arenaTbDeskExtras, #arenaStickyToolbar.tb-desk-hidden #arenaTbDeskRecSlot > * { animation: arTbDeskIn .34s cubic-bezier(.22,.61,.36,1) both; }
         }
         /* On narrower computer windows the hidden toolbar drops the roles/minutes pill and shortens the direction box so everything stays on one row. */
         @media (min-width: 768px) and (max-width: 1399px) {
@@ -785,9 +789,9 @@
         }
         #arenaTbDeskExtras { display: none; }
         #arenaTbDeskPlayWrap, #arenaTbDeskCount { display: none; }
-        @media (min-width: 768px) { #arenaStickyToolbar.tb-desk-hidden #arenaTbDeskCount.is-on { display: inline-flex; animation: arTbDeskIn .24s ease-out both; } }
+        @media (min-width: 768px) { #arenaStickyToolbar.tb-desk-hidden #arenaTbDeskCount.is-on { display: inline-flex; animation: arTbDeskIn .34s cubic-bezier(.22,.61,.36,1) both; } }
         @media (min-width: 768px) and (max-width: 1599px) { #arenaTbDeskCount { display: none !important; } }
-        @media (min-width: 768px) { #arenaStickyToolbar.tb-desk-hidden #arenaTbDeskPlayWrap.is-on { display: inline-flex; animation: arTbDeskIn .24s ease-out both; } }
+        @media (min-width: 768px) { #arenaStickyToolbar.tb-desk-hidden #arenaTbDeskPlayWrap.is-on { display: inline-flex; animation: arTbDeskIn .34s cubic-bezier(.22,.61,.36,1) both; } }
         /* Room is tight on narrower computer windows: the Play button shrinks to its icon, and the speed menu only shows where it fits. */
         @media (min-width: 768px) and (max-width: 1399px) { #arenaStickyToolbar.tb-desk-hidden #arenaTbDeskPlayLabel { display: none; } }
         @media (min-width: 768px) and (max-width: 1499px) { #arenaTbDeskSpeed { display: none; } }
@@ -996,6 +1000,8 @@
         .stream-mode .sr-sub-pencil:hover, .stream-mode .sr-sub-pencil:focus-visible { opacity: 0.7; border-color: currentColor; }
         /* Stream Mode, Stage 6 wheel card: the palette button shrinks to a faint icon (still there for you), the other tool buttons go away, and the Waiting count grows so viewers can read it. */
         .stream-mode .cs-stream-hide { display: none !important; }
+        /* Stage 5 pre-script row: Find, Reading line, Count-in and Hide cast stay out of the way on stream. */
+        .stream-mode .arena-stream-hide { display: none !important; }
         /* Stage 6 wheel card: the subtitle sits on top of the title; both are larger on stream. */
         .cs-wheel-titles { display: flex; flex-direction: column; gap: 0.1rem; }
         .stream-mode .cs-wheel-sub { font-size: clamp(0.7rem, 1.05vw, 0.95rem); letter-spacing: 0.14em; }
@@ -1589,7 +1595,7 @@
                                 </div>
                             </div>
                         </div>
-                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-27 cs-title-stack</p>
+                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-27 arena-stream-clean</p>
                     </div>
                 </div>
 
@@ -19645,7 +19651,8 @@ ${chunks[idx]}`;
             root.style.overflowAnchor = prevAnchoring;
             updateStickyOffsets();
         }
-        // Smooth version: the controls fade, the toolbar's height eases to its new size, and the script stays exactly where you are reading while it does.
+        // Smooth version. Hiding: the controls fade, then the bar eases shut while the compact tools fade in. Showing: the compact tools fade, then the bar eases open while the controls fade in.
+        // While the bar is stuck at the top the space it takes in the page stays fixed during the motion (no per-frame scrolling, which is what made it stutter). The one-time scroll correction happens in the same frame the motion ends, so the script never moves.
         let arenaDeskAnim = null;
         function arenaApplyDeskControls(hidden, persist, animate) {
             const next = Boolean(hidden);
@@ -19658,68 +19665,72 @@ ${chunks[idx]}`;
                 return;
             }
             const root = document.documentElement;
-            const state = { raf: 0, timer: 0, done: false, prevAnchoring: '', target: next };
+            const state = { raf: 0, timer: 0, done: false, prevAnchoring: '', target: next, h0: 0, h1: 0, stuck: false };
             let phaseTwoStarted = false;
             const cleanup = () => {
-                tb.style.height = ''; tb.style.overflow = '';
-                tb.classList.remove('tb-desk-fading');
+                tb.style.height = ''; tb.style.overflow = ''; tb.style.marginBottom = '';
+                tb.classList.remove('tb-desk-fading', 'tb-desk-leaving');
                 root.style.overflowAnchor = state.prevAnchoring || '';
+            };
+            // Ends the motion: clears the temporary styles and, in the same frame, moves the scroll by exactly the amount the page layout changed.
+            const settle = () => {
+                cleanup();
+                if (state.stuck) {
+                    const d = state.h1 - state.h0;
+                    if (Math.abs(d) >= 0.5) { arenaHeaderSettleUntil = performance.now() + 500; root.style.overflowAnchor = 'none'; window.scrollBy(0, d); root.style.overflowAnchor = state.prevAnchoring || ''; }
+                }
+                updateStickyOffsets();
             };
             const startHeightAnim = () => {
                 if (phaseTwoStarted) return;
                 phaseTwoStarted = true;
                 state.prevAnchoring = root.style.overflowAnchor;
                 root.style.overflowAnchor = 'none';
-                let anchor = null, top0 = 0;
-                if ((window.scrollY || 0) > 0) {
-                    const barBottom = tb.getBoundingClientRect().bottom;
-                    anchor = Array.from(document.querySelectorAll('#arenaBlocksContainer [id^="arenaBlockAnchor-"], #arenaHeaderContainer [id^="arenaRosterCard-"]'))
-                        .find(el => el.getBoundingClientRect().bottom > barBottom + 4) || null;
-                    if (anchor) top0 = anchor.getBoundingClientRect().top;
-                }
+                state.stuck = (window.scrollY || 0) > 0;
                 const h0 = tb.offsetHeight;
+                tb.classList.remove('tb-desk-leaving');
                 tb.classList.add('tb-desk-fading');
                 arenaApplyDeskControlsCore(next, persist, true);
                 const h1 = tb.offsetHeight;
-                const hold = () => {
-                    if (!anchor) return;
-                    const delta = anchor.getBoundingClientRect().top - top0;
-                    if (Math.abs(delta) > 0.5) { arenaHeaderSettleUntil = performance.now() + 500; window.scrollBy(0, delta); }
-                };
-                if (Math.abs(h1 - h0) < 2) { state.done = true; cleanup(); updateStickyOffsets(); arenaDeskAnim = null; return; }
+                state.h0 = h0; state.h1 = h1;
+                if (Math.abs(h1 - h0) < 2) { state.done = true; cleanup(); state.stuck = false; updateStickyOffsets(); arenaDeskAnim = null; return; }
                 tb.style.overflow = 'hidden';
                 tb.style.height = `${h0}px`;
+                tb.style.marginBottom = '0px';
                 void tb.offsetHeight;
-                const t0 = performance.now(), dur = 240;
+                const t0 = performance.now(), dur = 400;
+                const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
                 const step = (now) => {
                     if (state.done) return;
                     const t = Math.max(0, Math.min(1, (now - t0) / dur));
-                    const e = 1 - Math.pow(1 - t, 3);
-                    if (t > 0.08) tb.classList.remove('tb-desk-fading');
-                    const h = h0 + (h1 - h0) * e;
+                    // Controls come back in once the bar has started to open.
+                    if (!next && t > 0.22) tb.classList.remove('tb-desk-fading');
+                    const h = h0 + (h1 - h0) * ease(t);
                     tb.style.height = `${h}px`;
+                    if (state.stuck) tb.style.marginBottom = `${h0 - h}px`;
                     root.style.setProperty('--arena-toolbar-height', `${Math.round(h)}px`);
-                    hold();
                     if (t < 1) { state.raf = requestAnimationFrame(step); }
-                    else { state.done = true; cleanup(); hold(); updateStickyOffsets(); arenaDeskAnim = null; }
+                    else { state.done = true; settle(); arenaDeskAnim = null; }
                 };
                 state.raf = requestAnimationFrame(step);
             };
             state.finish = () => {
+                const wasDone = state.done;
                 state.done = true;
                 if (state.raf) cancelAnimationFrame(state.raf);
                 if (state.timer) clearTimeout(state.timer);
-                if (!phaseTwoStarted) { phaseTwoStarted = true; arenaApplyDeskControlsCore(next, persist, false); }
-                cleanup();
-                updateStickyOffsets();
+                if (!phaseTwoStarted) { phaseTwoStarted = true; cleanup(); arenaApplyDeskControlsCore(next, persist, false); return; }
+                if (!wasDone) settle();
             };
             arenaDeskAnim = state;
             if (next) {
-                // Hiding: fade the controls out first, then close the gap.
+                // Hiding: fade the controls out, then close the bar.
                 tb.classList.add('tb-desk-fading');
-                state.timer = setTimeout(startHeightAnim, 140);
+                state.timer = setTimeout(startHeightAnim, 80);
             } else {
-                startHeightAnim();
+                // Showing: fade the compact tools out, then open the bar.
+                tb.classList.add('tb-desk-leaving');
+                state.timer = setTimeout(startHeightAnim, 90);
             }
         }
         function arenaToggleDeskControls() {
@@ -19995,10 +20006,10 @@ ${chunks[idx]}`;
                             <span id="arenaMyCount" class="font-mono text-xs font-bold text-yellow-200 min-w-[4rem] text-center"></span>
                             <button type="button" onclick="arenaMyStep(1)" aria-label="Jump to my next line" title="My next line" class="${sec}"><span>Next</span><i class="fa-solid fa-chevron-down text-[10px]"></i></button>
                         </div>
-                        <button type="button" onclick="arenaOpenFind()" class="${sec}" title="Find in script (Ctrl/Cmd + F)"><i class="fa-solid fa-magnifying-glass text-cyan-300 text-xs"></i><span>Find</span></button>
-                        <button type="button" onclick="arenaToggleReadLine()" aria-pressed="${arenaReadLineOn ? 'true' : 'false'}" class="arena-readline-btn ${sec}" title="Reading line: a marker that shows where you are in the script"><i class="fa-solid fa-bookmark text-yellow-300 text-xs"></i><span>Reading line</span></button>
-                        <button type="button" onclick="arenaToggleCountIn()" aria-pressed="${arenaCountInOn ? 'true' : 'false'}" class="arena-toggle-btn arena-countin-btn ${sec}" title="Count-in: show 3, 2, 1 before the script starts to scroll"><span>Count-in 3&middot;2&middot;1</span></button>
-                        <button id="arenaCastToggleBtn" type="button" onclick="arenaToggleCast()" aria-expanded="${arenaCastCollapsed ? 'false' : 'true'}" aria-controls="arenaCastList" class="${sec}">${arenaCastToggleLabelHtml()}</button>
+                        <button type="button" onclick="arenaOpenFind()" class="arena-stream-hide ${sec}" title="Find in script (Ctrl/Cmd + F)"><i class="fa-solid fa-magnifying-glass text-cyan-300 text-xs"></i><span>Find</span></button>
+                        <button type="button" onclick="arenaToggleReadLine()" aria-pressed="${arenaReadLineOn ? 'true' : 'false'}" class="arena-stream-hide arena-readline-btn ${sec}" title="Reading line: a marker that shows where you are in the script"><i class="fa-solid fa-bookmark text-yellow-300 text-xs"></i><span>Reading line</span></button>
+                        <button type="button" onclick="arenaToggleCountIn()" aria-pressed="${arenaCountInOn ? 'true' : 'false'}" class="arena-stream-hide arena-toggle-btn arena-countin-btn ${sec}" title="Count-in: show 3, 2, 1 before the script starts to scroll"><span>Count-in 3&middot;2&middot;1</span></button>
+                        <button id="arenaCastToggleBtn" type="button" onclick="arenaToggleCast()" aria-expanded="${arenaCastCollapsed ? 'false' : 'true'}" aria-controls="arenaCastList" class="arena-stream-hide ${sec}">${arenaCastToggleLabelHtml()}</button>
                     </div>
                 </div>`;
         }
