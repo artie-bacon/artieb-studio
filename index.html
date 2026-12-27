@@ -769,6 +769,10 @@
             #arenaTbDeskRecSlot #arenaZoomGroup button { padding-left: .5rem; padding-right: .5rem; }
         }
         #arenaTbDeskExtras { display: none; }
+        #arenaTbDeskPlay { display: none; }
+        @media (min-width: 768px) { #arenaStickyToolbar.tb-desk-hidden #arenaTbDeskPlay.is-on { display: inline-flex; animation: arTbDeskIn .24s ease-out both; } }
+        @media (min-width: 768px) and (max-width: 1139px) { #arenaStickyToolbar.tb-desk-hidden #arenaTbDeskPlayLabel { display: none; } }
+        #arenaTbDeskPlay.is-playing { background-color: rgb(16 185 129 / .2); border-color: rgb(16 185 129 / .8); color: rgb(110 231 183); }
         @media (min-width: 768px) { #arenaStickyToolbar.tb-desk-hidden #arenaTbDeskExtras { display: inline-flex; } }
         @media (max-width: 767.98px) {
             #arenaStickyToolbar:not(.tb-collapsed) .arena-tb-foldbtn { display: inline-flex; }
@@ -1547,7 +1551,7 @@
                                 </div>
                             </div>
                         </div>
-                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-27 booth-palette</p>
+                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-27 hide-play</p>
                     </div>
                 </div>
 
@@ -3531,13 +3535,16 @@
                     </div>
                     <!-- Desktop: tuck the controls away and keep just this row (Director's Megaphone included) -->
                     <div class="hidden md:inline-flex ml-auto items-center gap-2 shrink-0">
+                        <button type="button" id="arenaTbDeskPlay" onclick="arenaToggleAutoScroll()" aria-label="Start auto-scroll" title="Start / pause auto-scroll (Space)" class="px-3 py-1.5 rounded-xl bg-yellow-400/20 hover:bg-yellow-400/35 text-yellow-200 border border-yellow-400/80 text-xs font-bold uppercase tracking-wider cursor-pointer items-center gap-1.5 transition">
+                            <i id="arenaTbDeskPlayIcon" class="fa-solid fa-play text-[10px]"></i><span id="arenaTbDeskPlayLabel">Play</span>
+                        </button>
                         <span id="arenaTbDeskRecSlot" class="inline-flex items-center gap-2"></span>
                         <span id="arenaTbDeskExtras" class="items-center gap-2">
-                            <button type="button" id="arenaTbDeskSticky" onclick="arenaToggleStickyButtons()" title="Toggle Bottom-Right Sticky Buttons On/Off" class="inline-flex px-3 py-1.5 rounded-xl bg-cyan-950/75 hover:bg-cyan-900 text-cyan-200 border border-cyan-400/50 text-xs font-bold transition items-center gap-1.5 cursor-pointer">
-                                <i id="arenaTbDeskStickyIcon" class="fa-solid fa-eye"></i><span id="arenaTbDeskStickyLabel">Sticky: ON</span>
-                            </button>
                             <button type="button" id="arenaTbDeskTop" onclick="window.scrollTo({top: 0, behavior: 'smooth'})" title="Scroll to Top" class="inline-flex px-2.5 py-1.5 rounded-xl bg-studio-900 hover:bg-slate-800 text-emerald-300 border border-emerald-400/50 text-xs font-bold transition items-center gap-1.5 cursor-pointer">
                                 <i class="fa-solid fa-arrow-up text-[10px]"></i><span>Top</span>
+                            </button>
+                            <button type="button" id="arenaTbDeskSticky" onclick="arenaToggleStickyButtons()" title="Toggle Bottom-Right Sticky Buttons On/Off" class="inline-flex px-3 py-1.5 rounded-xl bg-cyan-950/75 hover:bg-cyan-900 text-cyan-200 border border-cyan-400/50 text-xs font-bold transition items-center gap-1.5 cursor-pointer">
+                                <i id="arenaTbDeskStickyIcon" class="fa-solid fa-eye"></i><span id="arenaTbDeskStickyLabel">Sticky: ON</span>
                             </button>
                         </span>
                         <button type="button" id="arenaTbDeskBtn" onclick="arenaToggleDeskControls()" aria-expanded="true" aria-controls="arenaTbControls" title="Hide the controls below and keep the Director's Megaphone" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-studio-900 hover:bg-slate-800 text-slate-200 border border-slate-600 text-xs font-bold transition cursor-pointer shrink-0">
@@ -19274,6 +19281,7 @@ ${chunks[idx]}`;
                     arenaStartAutoScroll();
                 } else arenaCountShow(arenaCountN);
             }, 1000);
+            arenaSyncDeskPlay();
         }
         function arenaCancelCountIn(announce) {
             if (!arenaCountTimer) return;
@@ -19284,6 +19292,7 @@ ${chunks[idx]}`;
             const lbl = document.getElementById('arenaScrollLabel');
             if (lbl) lbl.textContent = 'Scroll';
             ['arenaFloatingScrollIcon', 'arenaScrollIcon'].forEach(id => { const i = document.getElementById(id); if (i) i.className = id === 'arenaScrollIcon' ? 'fa-solid fa-play text-[10px]' : 'fa-solid fa-play text-xs'; });
+            arenaSyncDeskPlay();
             if (announce) arenaAnnounce('Count-in cancelled.');
         }
 
@@ -20209,6 +20218,19 @@ ${chunks[idx]}`;
             arenaFindSetCount();
         }
 
+        // The Play / Pause button on the collapsed bar (Hide controls on, Sticky buttons off) mirrors the Scroll button: Play, Pause, or Cancel during the count-in.
+        function arenaSyncDeskPlay() {
+            const b = document.getElementById('arenaTbDeskPlay');
+            if (!b) return;
+            const counting = Boolean(arenaCountTimer), playing = Boolean(arenaAutoScrolling) && !counting;
+            const ic = document.getElementById('arenaTbDeskPlayIcon'), lb = document.getElementById('arenaTbDeskPlayLabel');
+            if (ic) ic.className = `fa-solid ${counting ? 'fa-xmark' : playing ? 'fa-pause' : 'fa-play'} text-[10px]`;
+            const txt = counting ? 'Cancel' : playing ? 'Pause' : 'Play';
+            if (lb) lb.textContent = txt;
+            b.classList.toggle('is-playing', playing);
+            b.setAttribute('aria-label', counting ? 'Cancel the count-in' : playing ? 'Pause auto-scroll' : 'Start auto-scroll');
+            b.title = counting ? 'Cancel the count-in (Space)' : playing ? 'Pause auto-scroll (Space)' : 'Start auto-scroll (Space)';
+        }
         function arenaToggleAutoScroll() {
             if (arenaCountTimer) { arenaCancelCountIn(true); return; }
             if (arenaAutoScrolling) { arenaStopAutoScroll(); return; }
@@ -20238,6 +20260,7 @@ ${chunks[idx]}`;
             if (icon) icon.className = 'fa-solid fa-pause text-[10px]';
             if (label) label.textContent = 'Pause';
             if (fIcon) fIcon.className = 'fa-solid fa-pause text-xs';
+            arenaSyncDeskPlay();
 
             function step(now) {
                 if (!arenaAutoScrolling) return;
@@ -20281,6 +20304,7 @@ ${chunks[idx]}`;
             if (icon) icon.className = 'fa-solid fa-play text-[10px]';
             if (label) label.textContent = 'Scroll';
             if (fIcon) fIcon.className = 'fa-solid fa-play text-xs';
+            arenaSyncDeskPlay();
         }
 
         function arenaSetNavMinimized(minimized) {
@@ -20333,6 +20357,10 @@ ${chunks[idx]}`;
             // With Hide on, the row's own Top button is only needed while the sticky buttons (which carry a Top pill) are off.
             const dTop = document.getElementById('arenaTbDeskTop');
             if (dTop) dTop.style.display = (arenaStickyButtonsEnabled && fits) ? 'none' : '';
+            // Same for Play / Pause: the sticky buttons carry their own, so the collapsed bar only needs one while they are off.
+            const dPlay = document.getElementById('arenaTbDeskPlay');
+            if (dPlay) dPlay.classList.toggle('is-on', !(arenaStickyButtonsEnabled && fits));
+            arenaSyncDeskPlay();
             const dBtn = document.getElementById('arenaTbDeskSticky');
             if (dBtn) {
                 dBtn.className = arenaStickyButtonsEnabled
