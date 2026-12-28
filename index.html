@@ -1595,7 +1595,7 @@
                                 </div>
                             </div>
                         </div>
-                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-27 arena-stream-clean</p>
+                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-27 resume-x</p>
                     </div>
                 </div>
 
@@ -19992,6 +19992,7 @@ ${chunks[idx]}`;
                         <span data-resume-text class="text-sm sm:text-base font-semibold text-emerald-100 flex-1 min-w-[12rem]"></span>
                         <button type="button" onclick="arenaResumeNow()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display font-extrabold text-xs sm:text-sm uppercase tracking-wide transition cursor-pointer">Resume</button>
                         <button type="button" onclick="arenaStartOver()" class="${sec}">Start over</button>
+                        <button type="button" onclick="arenaDismissResume()" aria-label="Close: stay at the title" title="Close: stay at the title and keep your saved place" class="arena-resume-x inline-flex items-center justify-center w-9 h-9 rounded-xl bg-studio-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-600 transition cursor-pointer shrink-0"><i class="fa-solid fa-xmark"></i></button>
                     </div>
                     <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
                         <button id="arenaStartBtn" type="button" onclick="arenaStartScript()" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display font-extrabold text-sm sm:text-base uppercase tracking-wide transition cursor-pointer inline-flex items-center gap-2">
@@ -20241,6 +20242,12 @@ ${chunks[idx]}`;
             if (!o) return;
             arenaScrollToBlockIdx(o.idx);
             arenaAnnounce(`Resumed at line ${arenaTurnNum[o.idx]} of ${arenaTurnIndices.length}.`);
+        }
+        // The X on the resume banner: close it and stay at the title. The saved place is kept, and the offer does not come back for this script until it is reloaded.
+        function arenaDismissResume() {
+            arenaResumeDismissedSig = arenaSigCache;
+            arenaClearResumeOffer();
+            arenaAnnounce('Resume offer closed. Staying at the title.');
         }
         function arenaStartOver() {
             try { localStorage.removeItem(SUITE_KEYS.arenaReadPos); } catch (e) { /* ignore */ }
