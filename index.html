@@ -795,6 +795,10 @@
         /* Room is tight on narrower computer windows: the Play button shrinks to its icon, and the speed menu only shows where it fits. */
         @media (min-width: 768px) and (max-width: 1399px) { #arenaStickyToolbar.tb-desk-hidden #arenaTbDeskPlayLabel { display: none; } }
         @media (min-width: 768px) and (max-width: 1499px) { #arenaTbDeskSpeed { display: none; } }
+        /* Stream Mode keeps the speed menu on the slim bar at any desktop width. */
+        @media (min-width: 768px) and (max-width: 1499px) { .stream-mode #arenaTbDeskSpeed { display: block; } }
+        /* ...and to make room for it on narrow windows, Stream Mode tucks the Guide button away on the slim bar. */
+        @media (min-width: 768px) and (max-width: 1199px) { .stream-mode #arenaStickyToolbar.tb-desk-hidden #stageGuideBtn-arena { display: none; } }
         #arenaTbDeskPlayWrap.is-playing { border-color: rgb(16 185 129 / .8); }
         #arenaTbDeskPlayWrap.is-playing #arenaTbDeskPlay { background-color: rgb(16 185 129 / .2); color: rgb(110 231 183); }
         #arenaTbDeskPlayWrap.is-playing #arenaTbDeskSpeed { color: rgb(110 231 183); border-color: rgb(16 185 129 / .4); }
@@ -1002,6 +1006,7 @@
         .stream-mode .cs-stream-hide { display: none !important; }
         /* Stage 5 pre-script row: Find, Reading line, Count-in and Hide cast stay out of the way on stream. */
         .stream-mode .arena-stream-hide { display: none !important; }
+        .stream-mode #arenaTbMyRoleWrap { display: inline-flex; }
         /* Stage 6 wheel card: the subtitle sits on top of the title; both are larger on stream. */
         .cs-wheel-titles { display: flex; flex-direction: column; gap: 0.1rem; }
         .stream-mode .cs-wheel-sub { font-size: clamp(0.7rem, 1.05vw, 0.95rem); letter-spacing: 0.14em; }
@@ -1595,7 +1600,7 @@
                                 </div>
                             </div>
                         </div>
-                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-27 resume-x</p>
+                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2026-12-29 start-no-skip</p>
                     </div>
                 </div>
 
@@ -3617,6 +3622,11 @@
                     <button type="button" id="arenaTbMineNext" onclick="arenaMyStep(1)" aria-label="Jump to my next line" title="Jump to my next line" class="arena-tb-phone arena-tb-mine px-2.5 py-1.5 rounded-xl bg-yellow-400/20 hover:bg-yellow-400/35 text-yellow-100 border border-yellow-400/70 text-xs font-bold transition items-center gap-1 cursor-pointer">
                         <i class="fa-solid fa-user text-[10px]"></i><i class="fa-solid fa-chevron-down text-[10px]"></i>
                     </button>
+                    <!-- Stream Mode only: "Reading as" lives here instead of in the script panel -->
+                    <label id="arenaTbMyRoleWrap" class="hidden h-[30px] items-center gap-1.5 rounded-xl bg-studio-950 border border-yellow-400/50 pl-2.5 pr-1 shrink-0">
+                        <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-yellow-200">Reading as</span>
+                        <select id="arenaTbMyRoleSelect" onchange="arenaSetMyRole(this.value)" onfocus="arenaStopAutoScroll()" aria-label="Reading as: highlight my lines" class="max-w-[10rem] bg-transparent text-white text-xs font-mono font-bold py-1 focus:outline-none cursor-pointer"><option value="">Nobody</option></select>
+                    </label>
                     <!-- Reader tools: find, reading line, my lines -->
                     <div id="arenaTbReader" class="inline-flex items-center gap-1">
                         <button type="button" id="arenaTbFindBtn" onclick="arenaOpenFind()" aria-label="Find in script" title="Find in script (Ctrl/Cmd + F)" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-studio-900 hover:bg-slate-800 text-cyan-200 border border-slate-700 text-xs font-bold transition cursor-pointer">
@@ -6016,6 +6026,7 @@
                 }
             }
             streamModeSync();
+            if (typeof arenaSyncScrollLabel === 'function') { arenaSyncScrollLabel(); arenaSyncTbMyRole(); }
             if (typeof clubUpdateNavStatus === 'function') clubUpdateNavStatus();
             if (!silent) showToast(on ? 'Stream Mode on: account names, keys and private tabs are hidden.' : 'Stream Mode off.', on ? 'rose' : 'info');
         }
@@ -19513,7 +19524,7 @@ ${chunks[idx]}`;
             arenaStopCountSound();
             arenaHideCountOverlay();
             const lbl = document.getElementById('arenaScrollLabel');
-            if (lbl) lbl.textContent = 'Scroll';
+            if (lbl) lbl.textContent = arenaIdleScrollLabel();
             ['arenaFloatingScrollIcon', 'arenaScrollIcon'].forEach(id => { const i = document.getElementById(id); if (i) i.className = id === 'arenaScrollIcon' ? 'fa-solid fa-play text-[10px]' : 'fa-solid fa-play text-xs'; });
             arenaSyncDeskPlay();
             if (announce) arenaAnnounce('Count-in cancelled.');
@@ -19995,10 +20006,10 @@ ${chunks[idx]}`;
                         <button type="button" onclick="arenaDismissResume()" aria-label="Close: stay at the title" title="Close: stay at the title and keep your saved place" class="arena-resume-x inline-flex items-center justify-center w-9 h-9 rounded-xl bg-studio-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-600 transition cursor-pointer shrink-0"><i class="fa-solid fa-xmark"></i></button>
                     </div>
                     <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
-                        <button id="arenaStartBtn" type="button" onclick="arenaStartScript()" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display font-extrabold text-sm sm:text-base uppercase tracking-wide transition cursor-pointer inline-flex items-center gap-2">
+                        <button id="arenaStartBtn" type="button" onclick="arenaStartScript()" class="arena-stream-hide px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display font-extrabold text-sm sm:text-base uppercase tracking-wide transition cursor-pointer inline-flex items-center gap-2">
                             <i class="fa-solid fa-play text-xs"></i><span>Start script</span>
                         </button>
-                        <label class="inline-flex items-center gap-2 rounded-xl bg-studio-950 border border-yellow-400/50 pl-3 pr-1 py-1">
+                        <label class="arena-stream-hide inline-flex items-center gap-2 rounded-xl bg-studio-950 border border-yellow-400/50 pl-3 pr-1 py-1">
                             <span class="text-[11px] font-mono font-bold uppercase tracking-wider text-yellow-200">Reading as</span>
                             <select id="arenaMyRoleSelect" onchange="arenaSetMyRole(this.value)" onfocus="arenaStopAutoScroll()" aria-label="Reading as: highlight my lines" class="max-w-[12rem] bg-transparent text-white text-xs sm:text-sm font-mono font-bold py-1.5 focus:outline-none cursor-pointer">${arenaMyRoleOptionsHtml()}</select>
                         </label>
@@ -20029,6 +20040,8 @@ ${chunks[idx]}`;
         function arenaAfterRender() {
             arenaCacheBlocks();
             arenaApplyMine();
+            arenaSyncTbMyRole();
+            arenaSyncScrollLabel();
             arenaFindRefresh();
             arenaUpdateReadLineButtons();
             arenaPaceSchedule();
@@ -20102,10 +20115,25 @@ ${chunks[idx]}`;
             arenaMyCountShown = text;
             ['arenaMyCount', 'arenaTbMyCount'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = text; });
         }
+        // Keeps the toolbar's Stream Mode "Reading as" menu in step with the script panel's.
+        function arenaSyncTbMyRole() {
+            const sel = document.getElementById('arenaTbMyRoleSelect');
+            if (!sel) return;
+            sel.innerHTML = arenaMyRoleOptionsHtml();
+            sel.value = arenaMyRole || '';
+        }
+        // The idle label of the Scroll button: "Start" while Stream Mode is on (the script panel's Start script button is hidden then).
+        function arenaIdleScrollLabel() { return (typeof streamModeOn === 'function' && streamModeOn()) ? 'Start' : 'Scroll'; }
+        function arenaSyncScrollLabel() {
+            const lbl = document.getElementById('arenaScrollLabel');
+            if (lbl && !arenaAutoScrolling && !arenaCountTimer) lbl.textContent = arenaIdleScrollLabel();
+        }
         function arenaSetMyRole(v) {
             arenaMyRole = String(v || '');
             clubStoreSet(SUITE_KEYS.arenaMyRole, arenaMyRole);
             arenaApplyMine();
+            arenaSyncTbMyRole();
+            const mainSel = document.getElementById('arenaMyRoleSelect'); if (mainSel && mainSel.value !== arenaMyRole) mainSel.value = arenaMyRole;
             if (!arenaMyRole) arenaAnnounce('Showing every line normally.');
             else arenaAnnounce(arenaMyIdx.length ? `Highlighting ${arenaMyIdx.length} of your lines. Use Next to jump to them.` : 'No lines found for that choice.');
             arenaCurBlock = -2;
@@ -20547,7 +20575,7 @@ ${chunks[idx]}`;
             if (speedSel) speedSel.className = 'rounded-none sm:rounded-r-xl bg-transparent text-yellow-200 text-xs font-bold font-mono px-1.5 sm:px-2 py-1.5 focus:outline-none cursor-pointer border-l border-yellow-400/70 transition-colors';
             if (btn) btn.className = 'px-2.5 sm:px-3 py-1.5 bg-yellow-400/20 hover:bg-yellow-400/35 text-yellow-200 text-xs font-bold uppercase tracking-wider cursor-pointer flex items-center gap-1.5 transition';
             if (icon) icon.className = 'fa-solid fa-play text-[10px]';
-            if (label) label.textContent = 'Scroll';
+            if (label) label.textContent = arenaIdleScrollLabel();
             if (fIcon) fIcon.className = 'fa-solid fa-play text-xs';
             arenaSyncDeskPlay();
         }
