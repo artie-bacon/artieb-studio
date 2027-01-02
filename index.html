@@ -1617,7 +1617,7 @@
                                 </div>
                             </div>
                         </div>
-                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2027-01-01 bb-snug</p>
+                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2027-01-02 arena-palette</p>
                     </div>
                 </div>
 
@@ -6277,6 +6277,7 @@
             const roster = Array.isArray(arenaCastRoster) ? arenaCastRoster : [];
             if (!roster.length) { showToast('Load a script into the Arena first.', 'amber'); return; }
             const before = JSON.stringify(arenaCharColors);
+            const beforeChoice = palChoiceGet('arena');
             if (paletteKey === 'default') {
                 arenaCharColors = {};
             } else {
@@ -6284,17 +6285,18 @@
                 if (!pal || pal.wheelOnly) return;
                 const cols = arenaPaletteTextColors(pal);
                 if (!cols.length) return;
-                const next = { ...arenaCharColors };
-                roster.forEach((role, idx) => { next[String(role.charName).toUpperCase().trim()] = cols[idx % cols.length]; });
-                arenaCharColors = next;
+                // The palette is remembered and colours every script from here on; arenaCharColors then only holds colours picked by hand for one character.
+                arenaCharColors = {};
             }
+            palChoiceSet('arena', paletteKey);
             clubStoreSet(SUITE_KEYS.arenaColors, JSON.stringify(arenaCharColors));
             arenaParseAndRender();
             const msg = paletteKey === 'default' ? 'Character colors reset to the standard colors.' : `Applied "${WHEEL_COLOR_PALETTES[paletteKey].label}" to ${roster.length} character${roster.length === 1 ? '' : 's'}.`;
-            if (before === JSON.stringify(arenaCharColors)) { showToast(msg, 'purple'); return; }
+            if (before === JSON.stringify(arenaCharColors) && beforeChoice === (paletteKey === 'default' ? '' : paletteKey)) { showToast(msg, 'purple'); return; }
             showUndoToast(msg, () => {
                 arenaCharColors = JSON.parse(before);
                 clubStoreSet(SUITE_KEYS.arenaColors, before);
+                palChoiceSet('arena', beforeChoice || 'default');
                 arenaParseAndRender();
             });
         }
@@ -9545,8 +9547,11 @@ ${finalCheckRule(asFile)}`;
                     const roster = Array.isArray(arenaCastRoster) ? arenaCastRoster : [];
                     if (!roster.length) return { key: null, note: 'none' };
                     const names = roster.map(r => String(r.charName).toUpperCase().trim());
-                    if (names.every(n => arenaCharColors[n] === undefined)) return { key: 'default', note: '' };
-                    const cols = names.map(n => arenaCharColors[n]);
+                    const savedPal = palChoiceGet('arena');
+                    const noManual = names.every(n => arenaCharColors[n] === undefined);
+                    if (noManual && WHEEL_COLOR_PALETTES[savedPal] && !WHEEL_COLOR_PALETTES[savedPal].wheelOnly) return { key: savedPal, note: '' };
+                    if (noManual) return { key: 'default', note: '' };
+                    const cols = roster.map(r => r.hex);
                     for (let i = 0; i < keys.length; i++) {
                         if (!WHEEL_COLOR_PALETTES[keys[i]].wheelOnly && sameAt(cols, arenaPaletteTextColors(WHEEL_COLOR_PALETTES[keys[i]]))) return { key: keys[i], note: '' };
                     }
@@ -11854,12 +11859,49 @@ THE END`;
             return out;
         }
 
+        // "EVERYONE EXCEPT ZIGGY: NO!" keeps the whole-cast role and shows the cast who sits it out as the line's direction: EVERYONE: (except Ziggy) NO!
+        function shaperGroupExceptToDirection(lines) {
+            const re = /^(\s*(?:\d+\.\s*)?[*_]*)(ALL|EVERYONE|EVERYBODY|THE CAST|FULL CAST)\s+(?:EXCEPT|BUT|MINUS|WITHOUT|SAVE)\s+([\p{L}][\p{L}\p{N}'. &,\/-]{0,58}?)\s*([*_]*)(:|\s*$)/iu;
+            const nice = (txt) => txt.toLowerCase().replace(/(^|[\s&,\/-])([\p{L}])/gu, (m, a, b) => a + b.toUpperCase()).replace(/\s+/g, ' ').trim();
+            const out = [];
+            lines.forEach(line => {
+                const t = line.trim();
+                const m = t.length <= 120 ? line.match(re) : null;
+                if (!m || t.length > 80 && m[5] !== ':') { out.push(line); return; }
+                const tail = m[5];
+                // a name on its own line must be all capitals; with a colon any case is fine ("Everyone except Ziggy: No!")
+                if (tail !== ':' && t !== t.toUpperCase()) { out.push(line); return; }
+                if (tail === ':' && m[3].trim().split(/\s+/).length > 5) { out.push(line); return; }
+                const note = 'except ' + nice(m[3]);
+                const head = m[1] + m[2].toUpperCase() + m[4];
+                if (tail !== ':') { out.push(head, '(' + note + ')'); return; }
+                // the line's own direction, if it has one, joins the note: (except Ziggy, together)
+                let rest = line.slice(m[0].length);
+                const own = rest.match(/^\s*[\(\[]([^)\]]{1,60})[\)\]]/);
+                let cue = note;
+                if (own) { cue += ', ' + own[1].trim(); rest = rest.slice(own[0].length); }
+                out.push(head + ': (' + cue + ')' + (rest.startsWith(' ') || !rest ? rest : ' ' + rest));
+            });
+            return out;
+        }
+
+        // Header lines such as "FORMAT: One Act | 4 Characters", "GENRE: ...", "SETTING: ..." or "Audience Rating: R" above the cast list are info about the script, not lines to read.
+        function shaperDropHeaderInfoLines(lines) {
+            const key = /^[\s#*_\[(]*(?:FORMAT|GENRE|SETTING|LOCATION|RATING|AUDIENCE(?:\s+RATING)?|CONTENT\s+RATING|EPISODES?|ACTS?|SCENES?|RUNTIME|RUN\s+TIME|LENGTH|TONE|THEME|PREMISE|LOGLINE|TAGLINE|PITCH|PLOT\s+HOOK|CONFLICT|VOICES|CAST\s+SIZE|CAST(?=\s*[:\u2014\u2013-]\s*(?:\d|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b)|WRITTEN\s+BY|CREATED\s+BY|AUTHOR|WRITER|BY)\s*[:\u2014\u2013-]\s*\S/i;
+            const stop = /^[\s#*_\[(]*(?:CAST|CHARACTERS?|DRAMATIS|ACT\b|SCENE\b|EPISODE\s+\w+\s*$|PROLOGUE|PART\b|CHAPTER\b|\d+\.\s)/i;
+            let firstStop = lines.findIndex(l => stop.test(l) && !key.test(l));
+            if (firstStop < 0) return lines;
+            const out = [];
+            lines.forEach((l, i) => { if (i < firstStop && key.test(l) && l.trim().length <= 240) return; out.push(l); });
+            return out;
+        }
+
         function shaperAutoRepairRawText(rawText) {
             let normalized = String(rawText || '')
                 .replace(/\r\n?/g, '\n')
                 .replace(/\u00A0/g, ' ');
             try { normalized = normalized.normalize('NFC'); } catch (e) { /* keep as is */ }
-            let lines = shaperSplitCombinedHeadings(normalized.split('\n'));
+            let lines = shaperDropHeaderInfoLines(shaperGroupExceptToDirection(shaperSplitCombinedHeadings(normalized.split('\n'))));
 
             const aiIntroRegex = /^(?:sure[!.,]?|certainly[!.,]?|of course[!.,]?|absolutely[!.,]?|great[!.,]?|here(?:'s| is)\b|below is\b|i(?:'ve| have)\s+(?:written|created|drafted|prepared)\b|as requested\b).*(?:script|cold[- ]?read|audio drama|scene|dialogue|story|episode).*:?\s*$/i;
             while (lines.length > 0) {
@@ -12378,6 +12420,8 @@ THE END`;
                     .trim()
                     .toUpperCase();
                 if (GROUP_CUE_KEYS.has(base)) return 'EVERYONE';
+                // "EVERYONE EXCEPT ZIGGY" / "ALL BUT KAEL": still the whole-cast cue, not a new character
+                if (/^(?:ALL|EVERYONE|EVERYBODY|THE CAST|FULL CAST)\s+(?:EXCEPT|BUT|MINUS|WITHOUT|SAVE)\s+[\p{L}\p{N}'. &,\/-]{1,60}$/u.test(base)) return 'EVERYONE';
                 // "KAEL & MORA" / "KAEL AND MORA": a line spoken by two or more people at once, kept as "KAEL / MORA"
                 if (/&|\sAND\s/.test(base) && !/\//.test(base)) {
                     const parts = base.split(/\s*&\s*|\s+AND\s+/).map(x => x.trim()).filter(Boolean);
@@ -12455,8 +12499,8 @@ THE END`;
             const auditionTakeInlineRegex = /^(?:[\[\(]?\s*(?:LINE|TAKE|PROMPT|EMOTION|READ|CLIP|SIDE)\s*#?\s*\d+(?:\s*[-—–:]\s*([^)\]]+))?\s*[\]\)]?\s*(?:\(([^)]+)\))?\s*[:.—–-]?\s*|(\d{1,2})\.\s*(?:[\(\[]([^)\]]+)[\)\]]\s*)?)(.+)$/i;
             const auditionTakeHeaderRegex = /^[\[\(]?\s*(?:LINE|TAKE|PROMPT|EMOTION|READ|CLIP|SIDE)\s*#?\s*\d+(?:\s*[-—–:]\s*([^)\]]+))?\s*[\]\)]?\s*(?:\(([^)]+)\))?\s*[:.—–-]?\s*$/i;
             const slateMarkerRegex = /^[\[\(]?\s*SLATE(?:\s*[:—–-].*)?\s*[\]\)]?$/i;
-            const narrativeMetadataLabelRegex = /^(?:TIME|DATE|DAY|NIGHT|YEAR|ERA|LOCATION|PLACE|SETTING|ATMOSPHERE|ATMOS|AMBIENCE|MOOD|TONE|PREMISE|SYNOPSIS|SUMMARY|LOGLINE|GENRE|THEME|HOOK|TWIST|CONTEXT|BACKGROUND|PREVIOUSLY|FLASHBACK|PRESENT\s+DAY|LATER|MEANWHILE|SUDDENLY|NOTE|AUTHOR['’]?S?\s+NOTE|DIRECTOR['’]?S?\s+NOTE|STAGE\s+DIRECTION|ACTION|SFX|SOUND|SOUND\s+EFFECTS?|MUSIC|FADE\s+UP|FADE\s+UNDER|CROSSFADE|BED|STINGER|WALLA|AUDIO|CUE|WARNING|TIP|IMPORTANT)\b/i;
-            const ignoreRoles = new Set(['NOTE', 'WARNING', 'TIP', 'IMPORTANT', 'SETTING', 'LOCATION', 'TIME', 'DATE', 'DAY', 'NIGHT', 'YEAR', 'ERA', 'PLACE', 'ATMOSPHERE', 'ATMOS', 'AMBIENCE', 'MOOD', 'PREMISE', 'SYNOPSIS', 'SUMMARY', 'LOGLINE', 'GENRE', 'THEME', 'HOOK', 'TWIST', 'CONTEXT', 'BACKGROUND', 'SOUND', 'SFX', 'MUSIC', 'FADE UP', 'FADE UNDER', 'CROSSFADE', 'BED', 'STINGER', 'WALLA', 'AUDIO', 'SCENE', 'ACT', 'SCENE START', 'START SCENE', 'SCENE END', 'END SCENE', 'EPISODE', 'CHAPTER', 'PROMPT', 'RULES', 'FADE IN', 'FADE OUT', 'CUT TO', 'INT.', 'EXT.', 'TITLE', 'CAST', 'CAST LIST', 'CAST OF CHARACTERS', 'CHARACTERS', 'CHARACTER BREAKDOWN', 'DRAMATIS PERSONAE', 'VOICE CAST', 'ROLES', 'SIDES', 'AUDITION SIDES', 'AUDITION LINES', 'SLATE', 'CHARACTER ASSIGNMENT WHEEL', 'CHARACTER ROSTER', 'CHARACTER ROSTER & VOICE DIRECTOR NOTES', 'CHARACTER GUIDE', 'REMEMBER', 'REMINDER', 'EXAMPLE', 'EXAMPLES', 'HINT', 'FYI', 'PS', 'P.S.', 'EDIT', 'UPDATE', 'DISCLAIMER', 'ANSWER', 'QUESTION', 'STEP', 'STEPS', 'CAUTION', 'ATTENTION', 'NOTICE', 'OBSERVATION', 'CONCLUSION', 'REASON', 'RESULT', 'RESULTS', 'SOURCE', 'SOURCES', 'REFERENCE', 'CREDITS', 'RUNTIME', 'DURATION', 'FORMAT', 'STYLE', 'LENGTH', 'RECAP', 'IDEA', 'PLOT', 'TRIGGER WARNING', 'CONTENT WARNING', 'TW', 'CW', 'SIDE NOTE', 'PRO TIP', 'FUN FACT', 'BONUS', 'TODO']);
+            const narrativeMetadataLabelRegex = /^(?:TIME|DATE|DAY|NIGHT|YEAR|ERA|LOCATION|PLACE|SETTING|ATMOSPHERE|ATMOS|AMBIENCE|MOOD|TONE|PREMISE|SYNOPSIS|SUMMARY|LOGLINE|GENRE|THEME|HOOK|PLOT\s+HOOK|AUDIENCE(?:\s+RATING)?|CONTENT\s+RATING|RATING|EPISODES|ACTS|SCENES|CHAPTERS|VOICES|TAGLINE|PITCH|CONFLICT|TWIST|CONTEXT|BACKGROUND|PREVIOUSLY|FLASHBACK|PRESENT\s+DAY|LATER|MEANWHILE|SUDDENLY|NOTE|AUTHOR['’]?S?\s+NOTE|DIRECTOR['’]?S?\s+NOTE|STAGE\s+DIRECTION|ACTION|SFX|SOUND|SOUND\s+EFFECTS?|MUSIC|FADE\s+UP|FADE\s+UNDER|CROSSFADE|BED|STINGER|WALLA|AUDIO|CUE|WARNING|TIP|IMPORTANT)\b/i;
+            const ignoreRoles = new Set(['NOTE', 'WARNING', 'TIP', 'IMPORTANT', 'SETTING', 'LOCATION', 'TIME', 'DATE', 'DAY', 'NIGHT', 'YEAR', 'ERA', 'PLACE', 'ATMOSPHERE', 'ATMOS', 'AMBIENCE', 'MOOD', 'PREMISE', 'SYNOPSIS', 'SUMMARY', 'FIRST', 'SECOND', 'THIRD', 'FOURTH', 'FIFTH', 'LAST', 'FINAL', 'FROM', 'TO', 'SUBJECT', 'RE', 'CC', 'BCC', 'STATUS', 'ERROR', 'MESSAGE', 'SCREEN MESSAGE', 'ON-SCREEN', 'SENDER', 'RECIPIENT', 'ALERT', 'LOGLINE', 'GENRE', 'THEME', 'HOOK', 'PLOT HOOK', 'AUDIENCE', 'AUDIENCE RATING', 'CONTENT RATING', 'RATING', 'EPISODES', 'ACTS', 'SCENES', 'CHAPTERS', 'VOICES', 'TAGLINE', 'PITCH', 'CONFLICT', 'TWIST', 'CONTEXT', 'BACKGROUND', 'SOUND', 'SFX', 'MUSIC', 'FADE UP', 'FADE UNDER', 'CROSSFADE', 'BED', 'STINGER', 'WALLA', 'AUDIO', 'SCENE', 'ACT', 'SCENE START', 'START SCENE', 'SCENE END', 'END SCENE', 'EPISODE', 'CHAPTER', 'PROMPT', 'RULES', 'FADE IN', 'FADE OUT', 'CUT TO', 'INT.', 'EXT.', 'TITLE', 'CAST', 'CAST LIST', 'CAST OF CHARACTERS', 'CHARACTERS', 'CHARACTER BREAKDOWN', 'DRAMATIS PERSONAE', 'VOICE CAST', 'ROLES', 'SIDES', 'AUDITION SIDES', 'AUDITION LINES', 'SLATE', 'CHARACTER ASSIGNMENT WHEEL', 'CHARACTER ROSTER', 'CHARACTER ROSTER & VOICE DIRECTOR NOTES', 'CHARACTER GUIDE', 'REMEMBER', 'REMINDER', 'EXAMPLE', 'EXAMPLES', 'HINT', 'FYI', 'PS', 'P.S.', 'EDIT', 'UPDATE', 'DISCLAIMER', 'ANSWER', 'QUESTION', 'STEP', 'STEPS', 'CAUTION', 'ATTENTION', 'NOTICE', 'OBSERVATION', 'CONCLUSION', 'REASON', 'RESULT', 'RESULTS', 'SOURCE', 'SOURCES', 'REFERENCE', 'CREDITS', 'RUNTIME', 'DURATION', 'FORMAT', 'STYLE', 'LENGTH', 'RECAP', 'IDEA', 'PLOT', 'TRIGGER WARNING', 'CONTENT WARNING', 'TW', 'CW', 'SIDE NOTE', 'PRO TIP', 'FUN FACT', 'BONUS', 'TODO']);
 
             function isScreenplayExtensionText(innerText) {
                 const cleanedExt = String(innerText || '').trim();
@@ -12468,10 +12512,17 @@ THE END`;
                 });
             }
 
+            // Beside a speaker's name, "(V.O.)" / "(off mic)" are screenplay extensions and "(whispering)" / "(to Penny)" / "(quietly, to himself)" are the line's direction.
+            // Both become the line's cue; only a capitalised name such as "(Sam)" is treated as the actor.
+            function isSpeakerParenDirection(innerText) {
+                const t = String(innerText || '').trim();
+                return isScreenplayExtensionText(t) || (t.length > 0 && t.length <= 60 && /^\p{Ll}/u.test(t) && !/[:;]/.test(t));
+            }
+
             function stripScreenplayExtension(rawName) {
                 let s = String(rawName || '').replace(/\s*\^\s*$/g, '').trim();
                 const trailingParen = s.match(/\(([^()]+)\)\s*$/);
-                if (trailingParen && isScreenplayExtensionText(trailingParen[1])) {
+                if (trailingParen && isSpeakerParenDirection(trailingParen[1])) {
                     s = s.slice(0, trailingParen.index).trim();
                 }
                 return s.replace(/\s*\^\s*$/g, '').trim();
@@ -12480,7 +12531,7 @@ THE END`;
             function extractScreenplayExtension(rawName) {
                 const s = String(rawName || '').replace(/\s*\^\s*$/g, '').trim();
                 const trailingParen = s.match(/\(([^()]+)\)\s*$/);
-                if (trailingParen && isScreenplayExtensionText(trailingParen[1])) {
+                if (trailingParen && isSpeakerParenDirection(trailingParen[1])) {
                     return `(${trailingParen[1].trim()})`;
                 }
                 return '';
@@ -12761,13 +12812,16 @@ THE END`;
                 const segments = [];
                 let lastIdx = 0;
                 let match;
+                const screenishLine = /^\s*(?:[\p{L}][\p{L} .'\-]{0,30}:\s*)?(?:SCREEN\s+MESSAGE|ON-?SCREEN(?:\s+MESSAGE)?|TEXT\s+MESSAGE|SOUND|SFX|MUSIC|DISPLAY|MONITOR|COMPUTER)\s*:/iu.test(lineText);
 
                 while ((match = multiTurnBoundary.exec(lineText)) !== null) {
                     const speakerCandidate = stripScreenplayExtension(match[2].replace(/:\s*$/, '').replace(/\s*\([^)]+\)\s*$/, '').trim());
                     const resolvedCand = resolveKnownCharacter(speakerCandidate);
                     const isAllCaps = speakerCandidate === speakerCandidate.toUpperCase() && /\p{L}/u.test(speakerCandidate);
                     const isKnown = knownCharacters.has(resolvedCand);
-                    const isIgnored = ignoreRoles.has(resolvedCand) || /^(?:ACT|SCENE|EPISODE|TITLE|NOTE|TIME|LOCATION)\b/.test(resolvedCand);
+                    const isIgnored = ignoreRoles.has(resolvedCand) || /^(?:ACT|SCENE|EPISODE|TITLE|NOTE|TIME|LOCATION)\b/.test(resolvedCand)
+                        // inside an on-screen message or sound cue, "FROM: PLUTO. SUBJECT: ..." are fields of that message, not new speakers
+                        || (!isKnown && screenishLine);
 
                     if (!isIgnored && (isKnown || isAllCaps)) {
                         const splitPoint = match.index + match[1].length;
@@ -13437,7 +13491,7 @@ THE END`;
                             let inlineCue = extCue;
                             let actorHint = '';
                             if (parenActorOrExt) {
-                                if (isScreenplayExtensionText(parenActorOrExt)) {
+                                if (isSpeakerParenDirection(parenActorOrExt)) {
                                     inlineCue = `(${parenActorOrExt})`;
                                 } else {
                                     actorHint = parenActorOrExt;
@@ -13493,7 +13547,7 @@ THE END`;
                             let finalCue = extCue;
                             let actorHint = '';
                             if (parenActorOrExt) {
-                                if (isScreenplayExtensionText(parenActorOrExt)) {
+                                if (isSpeakerParenDirection(parenActorOrExt)) {
                                     finalCue = `(${parenActorOrExt})`;
                                 } else {
                                     actorHint = parenActorOrExt;
@@ -18445,6 +18499,27 @@ ${chunks[idx]}`;
                 ...rosterList.filter(r => !r.isNarrator),
                 ...rosterList.filter(r => r.isNarrator)
             ].map((r, idx) => ({ ...r, num: idx + 1 }));
+
+            // The palette chosen for Stage 5 stays until the user changes it: every role without a hand-picked colour takes the next colour of that palette.
+            try {
+                const keptPal = WHEEL_COLOR_PALETTES[palChoiceGet('arena')];
+                if (keptPal && !keptPal.wheelOnly) {
+                    const palCols = arenaPaletteTextColors(keptPal);
+                    if (palCols.length) {
+                        const hexOf = new Map();
+                        sortedRoster.forEach((r, idx) => {
+                            if (arenaCharColors[r.charName] === undefined) r.hex = palCols[idx % palCols.length];
+                            hexOf.set(r.charName, r.hex);
+                        });
+                        blocks.forEach(b => {
+                            if (b.type !== 'turn') return;
+                            const first = String(b.charName).split(/\s*\/\s*/)[0];
+                            if (hexOf.has(b.charName)) b.hex = hexOf.get(b.charName);
+                            else if (hexOf.has(first)) b.hex = hexOf.get(first);
+                        });
+                    }
+                }
+            } catch (e) { /* keep the standard colours */ }
 
             // A cast line that only carries the stock "Cold-read character role." shows how many lines the character speaks instead (the script text itself is left alone).
             sortedRoster.forEach(r => {
@@ -36217,15 +36292,37 @@ ${shape}`;
             if (rawEl) rawEl.value = item.raw || item.shaped || '';
             clubStoreSet(SUITE_KEYS.rawScript, rawEl?.value || '');
             runScriptShaper(false);
+            // A saved shaped copy keeps any hand edits, but only while its cast list matches what the parser finds now.
+            // One saved by an older build (extra or missing roles) would leave the Mapper and Stage 5 out of step, so it is re-shaped from the raw text instead.
+            let reshaped = false;
             if (item.shaped && outEl) {
-                outEl.value = item.shaped;
-                handleShaperOutputManualEdit();
+                const castNamesOf = txt => {
+                    const names = [];
+                    const lines = String(txt || '').split(/\r?\n/);
+                    let inCast = false;
+                    for (const ln of lines) {
+                        if (/^\s*Cast of Characters\b/i.test(ln)) { inCast = true; continue; }
+                        if (!inCast) continue;
+                        const m = /^\s*\d+\.\s+(.+?)(?:\s+\([^)]*\))?\s+-\s/.exec(ln);
+                        if (m) names.push(m[1].trim().toUpperCase());
+                        else if (ln.trim() && !/^\s*\d+\./.test(ln)) break;
+                    }
+                    return names;
+                };
+                const saved = castNamesOf(item.shaped).sort().join('|');
+                const fresh = shaperDetectedChars.map(c => String(c.charName).trim().toUpperCase()).sort().join('|');
+                if (!item.raw || !saved || saved === fresh) {
+                    outEl.value = item.shaped;
+                    handleShaperOutputManualEdit();
+                } else {
+                    reshaped = true;
+                }
             }
             if (currentStudioPage === 'arena') arenaParseAndRender();
             clubCloseHub();
             // Loading a script takes you to Stage 3, where it is shaped and checked.
             if (currentStudioPage !== 'shaper') switchStudioPage('shaper');
-            showToast(`Loaded "${item.title}" into the Script Shaper!`, 'cyan');
+            showToast(reshaped ? `Loaded "${item.title}" and re-shaped it with the latest parser (its saved cast list was out of date).` : `Loaded "${item.title}" into the Script Shaper!`, 'cyan');
         }
 
         function clubDeleteScriptFromVault(id) {
