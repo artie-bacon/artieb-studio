@@ -732,8 +732,8 @@
         /* Stage 1: big three-column result banner only where the wheels sit three across */
         #srBigBannerWrap { display: none; }
         /* The three Big Banner panels are always the same size, whatever the wedge title and description say: the text shrinks to fit (srFitBigBannerText). */
-        #srBigBanner:not(.hidden) { display: grid; height: 15rem !important; min-height: 15rem !important; max-height: 15rem !important; }
-        @media (min-width: 1280px) { #srBigBanner:not(.hidden) { height: 19rem !important; min-height: 19rem !important; max-height: 19rem !important; } }
+        #srBigBanner:not(.hidden) { display: grid; }
+        #srBigBanner:not(.hidden):not(.sr-bb-measure) { height: var(--bb-h, 15rem) !important; min-height: var(--bb-h, 15rem) !important; max-height: var(--bb-h, 15rem) !important; }
         #srBigBanner > div { overflow: hidden; }
         #srBigBanner > div > * { flex-shrink: 0; }
         #srBigBanner .sr-bb-clamp { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
@@ -1617,7 +1617,7 @@
                                 </div>
                             </div>
                         </div>
-                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2027-01-01 bb-fixed</p>
+                        <p id="clubHubBuild" class="mt-0.5 text-[10px] font-mono text-slate-500 leading-none select-text">Studio build 2027-01-01 bb-snug</p>
                     </div>
                 </div>
 
@@ -7186,6 +7186,7 @@
                 if (label) label.textContent = confirming ? 'Confirm?' : 'Deselect';
                 if (icon) icon.className = confirming ? 'fa-solid fa-check text-rose-300' : 'fa-solid fa-xmark text-rose-400';
                 btn.classList.toggle('sr-confirming', confirming);
+                btn.title = !w ? 'Nothing is selected on this wheel to deselect' : (confirming ? `Press again within 3 seconds to deselect "${w.title}"` : `Deselect "${w.title}": turns this wedge off (it stays in the wedge list). Press twice to confirm.`);
                 btn.setAttribute('aria-label', confirming && w ? `Confirm: deselect ${w.title} on wheel ${i + 1}` : (w ? `Deselect wedge ${w.title} on wheel ${i + 1}` : `Deselect wedge on wheel ${i + 1} (nothing selected)`));
             });
         }
@@ -7205,10 +7206,49 @@
             const live = document.getElementById('srResultsLive');
             if (live) live.textContent = `Press again within 3 seconds to deselect ${w.title} on wheel ${i + 1}.`;
         }
+        // The panels are as tall as the longest wedge on any of the three wheels needs (no taller), so every result fits and the size never changes.
+        let srBBSizeSig = '';
+        function srSizeBigBanner() {
+            const box = document.getElementById('srBigBanner');
+            if (!box || box.classList.contains('hidden')) return;
+            const width = Math.round(box.getBoundingClientRect().width);
+            if (width < 200) return;
+            const sets = [0, 1, 2].map(i => ((typeof srGetActiveWedges === 'function' ? srGetActiveWedges(i) : []) || []));
+            const cand = sets.map(list => list.slice().sort((a, b) => ((b.title || '').length + (b.desc || '').length) - ((a.title || '').length + (a.desc || '').length)).slice(0, 6));
+            const sig = width + '|' + window.innerWidth + '|' + cand.map(l => l.map(w => (w.title || '') + '~' + (w.desc || '')).join('^')).join('#') + '|' + [0, 1, 2].map(i => srWheelTitles[i] || '').join('/');
+            if (sig === srBBSizeSig && box.style.getPropertyValue('--bb-h')) return;
+            srBBSizeSig = sig;
+            const clone = box.cloneNode(true);
+            clone.removeAttribute('id');
+            clone.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
+            clone.classList.add('sr-bb-measure');
+            clone.setAttribute('aria-hidden', 'true');
+            clone.style.cssText = `position:absolute;left:-99999px;top:0;visibility:hidden;pointer-events:none;display:grid;width:${width}px;height:auto;min-height:0;max-height:none`;
+            const cols = Array.from(clone.children);
+            const ps = cols.map(c => Array.from(c.querySelectorAll('p')));
+            ps.forEach(list => { if (list[1]) { list[1].style.fontSize = ''; list[1].classList.remove('sr-bb-clamp'); list[1].style.webkitLineClamp = ''; } if (list[2]) { list[2].style.fontSize = ''; list[2].classList.remove('sr-bb-clamp'); list[2].style.webkitLineClamp = ''; } });
+            box.parentNode.appendChild(clone);
+            let best = 0;
+            try {
+                cand.forEach((list, i) => {
+                    const cp = ps[i];
+                    if (!cp || cp.length < 3) return;
+                    (list.length ? list : [{ title: '', desc: '' }]).forEach(w => {
+                        cp[1].textContent = w.title || '';
+                        cp[2].textContent = w.desc || '';
+                        best = Math.max(best, clone.getBoundingClientRect().height);
+                    });
+                });
+            } finally { clone.remove(); }
+            const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+            const h = Math.min(20 * rem, Math.max(11 * rem, Math.ceil(best)));
+            box.style.setProperty('--bb-h', h + 'px');
+        }
         // Shrinks each panel's title and description until they fit the fixed panel; as a last resort the description is cut with an ellipsis.
         function srFitBigBannerText() {
             const box = document.getElementById('srBigBanner');
             if (!box || box.classList.contains('hidden') || box.getBoundingClientRect().width < 200) return;
+            srSizeBigBanner();
             [0, 1, 2].forEach(i => {
                 const col = box.children[i];
                 const ti = document.getElementById(`srBBTitle-${i}`);
